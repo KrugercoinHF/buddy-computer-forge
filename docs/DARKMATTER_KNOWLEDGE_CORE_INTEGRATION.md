@@ -2,14 +2,16 @@
 
 ## Integration boundary
 
-The Forge repository currently has no concrete Knowledge Core HTTP client or
-published ingestion endpoint. This integration therefore implements a typed
-port (KnowledgeSink) rather than guessing a URL, authentication scheme, or
-remote data contract.
+The Forge repository now has a typed port plus an explicit HTTP adapter.
+BuddyEco publishes the reviewed endpoint contract at:
 
-The host application may inject a reviewed Knowledge Core adapter implementing:
+    POST /v1/knowledge/darkmatter
+    Authorization: Bearer <owner-or-admin-token>
+    Idempotency-Key: <deterministic-key>
 
-    ingest_discovery(record: dict, *, idempotency_key: str) -> str
+The host application constructs `HttpKnowledgeSink` only when it is ready to
+send a reviewed discovery. No connection is made at import time or in the
+background.
 
 ## Approval and provenance
 
@@ -19,10 +21,37 @@ The host application may inject a reviewed Knowledge Core adapter implementing:
   and at least two distinct HTTP(S) source URLs.
 - KnowledgeCoreBridge.publish() rejects unapproved or incomplete records.
 - The record preserves source URLs, evidence IDs, confidence and review metadata.
-- A deterministic SHA-256 idempotency key is supplied to the sink. The sink
-  must enforce that key atomically to prevent duplicate records.
-- No network calls, provider calls, background jobs, or autonomous publishing
-  are performed by this package.
+- A deterministic SHA-256 idempotency key is supplied to the sink. BuddyEco
+  enforces the key within the authenticated owner's scope.
+- The HTTP adapter requires HTTPS (HTTP only for loopback development), uses
+  certificate verification, bounded connect/read timeouts, and does not follow
+  redirects. It never logs credentials or response bodies.
+- The adapter does not run automatically. A host application must explicitly
+  instantiate it with `BUDDY_KNOWLEDGE_CORE_URL` and
+  `BUDDY_KNOWLEDGE_CORE_TOKEN`, then explicitly call publish().
+
+## Explicit HTTP adapter
+
+Configure these environment variables only in the host's secret/configuration
+system; never commit a token:
+
+- `BUDDY_KNOWLEDGE_CORE_URL`: HTTPS base URL for BuddyEco (loopback HTTP is
+  allowed only for local development).
+- `BUDDY_KNOWLEDGE_CORE_TOKEN`: short-lived owner/admin bearer token.
+
+Example:
+
+    from buddy.knowledge_bridge import KnowledgeCoreBridge, ReviewedDiscovery
+    from buddy.knowledge_http import HttpKnowledgeSink
+
+    sink = HttpKnowledgeSink.from_env()
+    bridge = KnowledgeCoreBridge(sink)
+    result = bridge.publish(reviewed_discovery)
+
+This code performs an HTTP submission only when `publish()` is explicitly
+called. BuddyEco stores the submission as `PENDING_REVIEW`; a second, separate
+Buddy Knowledge Core Owner decision is required before retrieval. The upstream
+DarkMatter review does not bypass that gate.
 
 ## Example
 
