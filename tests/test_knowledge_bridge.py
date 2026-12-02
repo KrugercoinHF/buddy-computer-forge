@@ -71,3 +71,14 @@ def test_rejects_missing_reviewer():
 def test_sink_must_implement_contract():
     with pytest.raises(TypeError, match="implement ingest_discovery"):
         KnowledgeCoreBridge(object())
+
+
+
+def test_rejects_mismatched_evidence_ids_and_source_urls():
+    with pytest.raises(ValueError, match="each evidence ID"):
+        reviewed(source_uris=("https://example.org/a", "https://example.org/b", "https://example.org/c")).as_record()
+
+
+def test_rejects_review_timestamp_without_timezone():
+    with pytest.raises(ValueError, match="timezone-aware ISO 8601"):
+        reviewed(reviewed_at="2026-12-02T21:00:00").as_record()
