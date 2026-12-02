@@ -57,6 +57,12 @@ def test_rejects_insufficient_provenance():
         reviewed(source_uris=("https://example.org/a", "https://example.org/a")).as_record()
 
 
+@pytest.mark.parametrize("source_uri", ["file:///tmp/private.txt", "ftp://example.org/a", "not-a-url"])
+def test_rejects_non_http_source_urls(source_uri):
+    with pytest.raises(ValueError, match="absolute HTTP"):
+        reviewed(source_uris=("https://example.org/a", source_uri)).as_record()
+
+
 def test_rejects_missing_reviewer():
     with pytest.raises(ValueError, match="reviewer"):
         reviewed(reviewer=" ").as_record()
