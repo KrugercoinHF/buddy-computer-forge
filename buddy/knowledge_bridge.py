@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 from urllib.parse import urlparse
 
@@ -43,6 +44,8 @@ class ReviewedDiscovery:
             raise ValueError("at least two unique evidence IDs are required")
         if len(self.source_uris) < 2 or len(set(self.source_uris)) != len(self.source_uris):
             raise ValueError("at least two distinct source URLs are required")
+        if len(self.evidence_ids) != len(self.source_uris):
+            raise ValueError("each evidence ID must map to exactly one source URL")
         for source_uri in self.source_uris:
             parsed = urlparse(source_uri)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
@@ -53,6 +56,12 @@ class ReviewedDiscovery:
             raise ValueError("reviewer is required")
         if not self.reviewed_at.strip():
             raise ValueError("reviewed_at is required")
+        try:
+            reviewed_at = datetime.fromisoformat(self.reviewed_at.replace("Z", "+00:00"))
+            if reviewed_at.tzinfo is None:
+                raise ValueError("timezone required")
+        except ValueError as exc:
+            raise ValueError("reviewed_at must be a timezone-aware ISO 8601 timestamp") from exc
         if not self.approved:
             raise PermissionError("human approval is required before Knowledge Core ingestion")
 
