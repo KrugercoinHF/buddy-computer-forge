@@ -7,8 +7,11 @@ on:
     branches: ["main"]
     paths:
       - "buddy/darkmatter.py"
+      - "buddy/knowledge_bridge.py"
       - "tests/test_darkmatter.py"
+      - "tests/test_knowledge_bridge.py"
       - "docs/DARKMATTER_CORE.md"
+      - "docs/DARKMATTER_KNOWLEDGE_CORE_INTEGRATION.md"
       - "docs/darkmatter.env.example"
       - "pyproject.toml"
       - ".github/workflows/darkmatter.yml"
@@ -36,5 +39,5 @@ jobs:
         run: python -m build
       - name: Verify package artifacts
         run: |
-          test -s dist/*.whl
-          test -s dist/*.tar.gz
+          test -n "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
