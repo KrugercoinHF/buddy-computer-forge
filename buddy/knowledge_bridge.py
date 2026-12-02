@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 from typing import Protocol, runtime_checkable
+from urllib.parse import urlparse
 
 
 @runtime_checkable
@@ -42,6 +43,10 @@ class ReviewedDiscovery:
             raise ValueError("at least two unique evidence IDs are required")
         if len(self.source_uris) < 2 or len(set(self.source_uris)) != len(self.source_uris):
             raise ValueError("at least two distinct source URLs are required")
+        for source_uri in self.source_uris:
+            parsed = urlparse(source_uri)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ValueError("each source URL must be an absolute HTTP(S) URL")
         if not 0.0 <= self.confidence <= 1.0:
             raise ValueError("confidence must be between 0 and 1")
         if not self.reviewer.strip():
