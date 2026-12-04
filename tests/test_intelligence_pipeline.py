@@ -15,7 +15,7 @@ class FakeClient:
         self.calls = []
     def identity(self):
         self.calls.append(("identity",))
-        return {"email": "agent@example.test", "role": "agent"}
+        return {"email": "agent@example.test", "role": "agent", "agent_profile_id": "research-agent-01"}
     def approved_agent(self, agent_id):
         self.calls.append(("profile", agent_id))
         if self.status != "APPROVED":
