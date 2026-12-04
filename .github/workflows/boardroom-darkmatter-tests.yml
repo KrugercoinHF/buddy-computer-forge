@@ -1,0 +1,45 @@
+name: Boardroom DarkMatter integration tests
+
+on:
+  push:
+    branches:
+      - feat/boardroom-darkmatter-ingestion-v1
+    paths:
+      - boardroom_app.py
+      - boardroom_provider.py
+      - boardroom_recommendations.html
+      - tests/test_boardroom.py
+      - tests/test_boardroom_provider.py
+      - pyproject.toml
+      - .github/workflows/boardroom-darkmatter-tests.yml
+  pull_request:
+    branches:
+      - feat/boardroom-runtime-v1
+    paths:
+      - boardroom_app.py
+      - boardroom_provider.py
+      - boardroom_recommendations.html
+      - tests/test_boardroom.py
+      - tests/test_boardroom_provider.py
+      - pyproject.toml
+      - .github/workflows/boardroom-darkmatter-tests.yml
+
+permissions:
+  contents: read
+
+jobs:
+  boardroom-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Run Boardroom API and provider tests
+        run: python -m pytest -q tests/test_boardroom.py tests/test_boardroom_provider.py
+      - name: Compile Boardroom services
+        run: python -m compileall -q boardroom_app.py boardroom_provider.py
