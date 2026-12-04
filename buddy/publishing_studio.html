@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BuddyForge Publishing & Media</title>
+<style>
+:root{color-scheme:dark;--bg:#080d19;--panel:#101a2d;--line:#243958;--cyan:#36cfff;--muted:#9eb0c9;--white:#edf5ff;--green:#35df9a;--amber:#ffca72}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#12345b 0,transparent 45%),var(--bg);color:var(--white);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+header{padding:24px clamp(18px,4vw,54px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.7px}.brand span{color:var(--cyan)}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}
+.pill{border:1px solid #8a6534;color:var(--amber);border-radius:99px;padding:7px 12px;font-size:12px;font-weight:700}
+main{max-width:1450px;margin:auto;padding:28px clamp(16px,4vw,52px) 64px}
+h1{font-size:clamp(32px,5vw,58px);line-height:1.02;letter-spacing:-2px;margin:10px 0 14px;max-width:900px}
+.lead{color:#bdcce0;max-width:850px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:24px}.card{background:linear-gradient(145deg,#13213a,#0c1424);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+.hero{grid-column:span 8}.side{grid-column:span 4}.wide{grid-column:span 12}.half{grid-column:span 6}
+.card h2{font-size:19px;margin:0 0 14px}.muted{color:var(--muted)}.statrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.stat{background:#0b1425;border:1px solid #203754;border-radius:12px;padding:12px 15px;min-width:130px}.stat strong{display:block;font-size:21px}.stat small{color:var(--muted)}
+.cover{min-height:310px;border-radius:14px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(120deg,rgba(2,7,17,.96),rgba(8,29,51,.82)),repeating-linear-gradient(135deg,#153b57 0 2px,transparent 2px 16px);border:1px solid #23648b;overflow:hidden}
+.cover h2{font-size:clamp(34px,5vw,58px);line-height:.98;max-width:680px;margin:15px 0;letter-spacing:-2px}.cover .tag{font-size:12px;letter-spacing:2px;color:var(--cyan);font-weight:800}.cover footer{display:flex;justify-content:space-between;gap:12px;color:#b8d4eb;font-size:12px}
+.list{display:grid;gap:12px}.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #1d304a}.item:last-child{border:0}.num{color:var(--cyan);font-weight:800}.item b{display:block}.chip{display:inline-block;border:1px solid #315273;border-radius:8px;padding:3px 8px;color:#c7ddf5;font-size:11px;margin:3px 5px 0 0}
+.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stage{background:#0a1425;border:1px solid #243958;border-radius:12px;padding:14px}.stage b{display:block;margin:6px 0}.stage small{color:var(--muted)}.stage em{font-style:normal;color:var(--amber);font-size:11px;text-transform:uppercase}
+.lock{border:1px solid #6c5430;background:#211b12;color:#f4d29a;border-radius:12px;padding:15px}.lock strong{display:block;margin-bottom:4px}
+button{border:1px solid #315273;background:#102d4a;color:#e9f7ff;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}button:hover{border-color:var(--cyan)}
+.article{white-space:pre-line;color:#d2deed;line-height:1.8}.check{margin:10px 0;color:#d5e2f1}.check:before{content:"□";color:var(--cyan);margin-right:9px}
+@media(max-width:850px){.hero,.side,.half{grid-column:span 12}.workflow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.workflow{grid-template-columns:1fr}.cover{min-height:270px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">BUDDY<span>FORGE</span> / PUBLISHING & MEDIA</div><div class="muted">An AI-operated publishing company • Owner-governed</div></div><div class="pill">PRIVATE WORKSPACE · NOT PUBLISHED</div></header>
+<main>
+<div class="eyebrow">Company workspace / first commission</div>
+<h1>Turn local stories into a publishing business.</h1>
+<p class="lead">A coordinated editorial, creative, production, commerce and audience team. It can prepare an edition from brief to storefront-ready assets; the Owner decides when anything leaves this private workspace.</p>
+<div class="grid">
+<section class="card hero">
+<div class="eyebrow">Issue 001 · Northern Cape Sound Archive</div>
+<div class="cover"><div><div class="tag">BUDDYFORGE ORIGINALS · WARRENVALE / NORTHERN CAPE</div><h2>HOODFELLAZ NC</h2><div style="font-size:20px;font-weight:800">DIE SOUND VANNIE GHETTO</div></div><footer><span>THE ROOTS · THE SOUND · THE NEXT CHAPTER</span><span>ISSUE 01</span></footer></div>
+<div class="statrow"><div class="stat"><strong>01</strong><small>First edition</small></div><div class="stat"><strong>8</strong><small>Workflow stages</small></div><div class="stat"><strong>0</strong><small>External publications</small></div><div class="stat"><strong>LOCKED</strong><small>Release status</small></div></div>
+</section>
+<aside class="card side"><h2>Publishing company teams</h2><div class="list">
+<div class="item"><span>✦</span><div><b>Editorial & research</b><small class="muted">Commissioning, interviews, fact-checking, copy desk</small></div></div>
+<div class="item"><span>✦</span><div><b>Creative studio</b><small class="muted">Art direction, covers, layout, rights-cleared imagery</small></div></div>
+<div class="item"><span>✦</span><div><b>Production & QA</b><small class="muted">Web, PDF, print files, accessibility and proofing</small></div></div>
+<div class="item"><span>✦</span><div><b>Commerce & customer desk</b><small class="muted">Store listings, orders, enquiries, fulfilment</small></div></div>
+<div class="item"><span>✦</span><div><b>Growth & finance</b><small class="muted">Marketing plans, pricing, ads, royalties, reporting</small></div></div>
+</div></aside>
+<section class="card wide"><h2>Production pipeline</h2><p class="muted">Stages are planned; none of the external-release steps are active.</p><div class="workflow">
+<div class="stage"><em>01 · Draft</em><b>Plan & commission</b><small>Editor-in-chief assigns briefs and deadlines.</small></div>
+<div class="stage"><em>02 · Review</em><b>Research & verify</b><small>Source ledger, interview requests and fact checks.</small></div>
+<div class="stage"><em>03 · Input needed</em><b>Artist permissions</b><small>Quotes, image rights, credits and approvals.</small></div>
+<div class="stage"><em>04 · Draft</em><b>Write & edit</b><small>Articles, captions, headlines and proofing.</small></div>
+<div class="stage"><em>05 · Planned</em><b>Design & layout</b><small>Cover, spreads, newspaper cut-downs.</small></div>
+<div class="stage"><em>06 · Planned</em><b>Produce & QA</b><small>Digital issue, PDF and print-ready files.</small></div>
+<div class="stage"><em>07 · Locked</em><b>Owner release gate</b><small>Explicit owner command required.</small></div>
+<div class="stage"><em>08 · Disabled</em><b>Store, sell & distribute</b><small>External integrations not connected.</small></div>
+</div></section>
+<section class="card half"><h2>First edition · editorial draft</h2><p class="muted">A first-person-free editorial feature developed from the material supplied by the Owner. This is not yet a verified biography or a final publication.</p><div id="article" class="article">Loading private project draft…</div></section>
+<section class="card half"><h2>Fact-check & rights desk</h2><p class="muted">These checks must be completed before final production.</p><div id="checks"></div><div class="lock" style="margin-top:18px"><strong>Real-photo policy</strong>Use original artist and crew photographs only after rights and identity are confirmed. No generated faces or invented quotes.</div></section>
+<section class="card wide"><h2>Commerce principles built into the operating model</h2><div class="grid" style="margin-top:0">
+<div class="card half"><b>Revenue model</b><p class="muted">Single-issue sales, subscriptions, print-on-demand, disclosed sponsorships, advertorials and artist media services.</p></div>
+<div class="card half"><b>Business controls</b><p class="muted">Costing and margin, owner-approved pricing, written contracts, licensing, customer privacy, refunds, fulfilment, royalty ledger and monthly reporting.</p></div>
+</div></section>
+<section class="card wide"><div class="lock"><strong>Publication controls are intentionally disabled.</strong>This workspace has no connected store, payment processor, mailing list or social publishing account. No public listing, customer outreach, sale, upload or distribution can be triggered from this build. The Owner must issue a separate explicit release command after review.</div></section>
+</div>
+</main>
+<script>
+(async()=>{
+ try{
+ const r=await fetch('/api/publishing/first-project');
+ if(!r.ok) throw new Error('Owner-authenticated project data unavailable. Sign in through the Forge owner workflow.');
+ const p=await r.json();
+ document.getElementById('article').textContent=p.editorial.article;
+ document.getElementById('checks').innerHTML=p.editorial.fact_check_items.map(x=>'<div class="check"></div>').join('');
+ [...document.querySelectorAll('.check')].forEach((el,i)=>el.textContent=p.editorial.fact_check_items[i]);
+ }catch(e){document.getElementById('article').textContent=e.message;document.getElementById('checks').textContent='Owner authentication is required to load the private project dossier.'}
+})();
+</script>
+</body></html>
