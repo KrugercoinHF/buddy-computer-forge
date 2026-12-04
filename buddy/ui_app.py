@@ -2,6 +2,8 @@
 from .main import app
 from .nodes_ui import router
 from .buddyview import router as buddyview_router
+from .publishing import router as publishing_router
 
 app.include_router(router)
 app.include_router(buddyview_router)
+app.include_router(publishing_router)
