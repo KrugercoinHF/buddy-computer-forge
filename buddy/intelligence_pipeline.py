@@ -326,7 +326,6 @@ def create_research_approval(client: BuddyEcoClient, *, task_id: str, agent_id: 
     if any(not query or len(query) > 400 for query in clean_queries):
         raise PipelineError("Each research query must contain 1–400 characters.")
     client.identity()
-    client.identity()
     profile = client.approved_agent(agent_id)
     resource = research_resource(task_id=task_id, agent_id=agent_id, queries=clean_queries)
     approval_id = client.request_approval(
@@ -350,6 +349,7 @@ def execute_research(client: BuddyEcoClient, provider: BraveSearchProvider, *,
     clean_queries = [query.strip() for query in queries]
     if any(not query or len(query) > 400 for query in clean_queries):
         raise PipelineError("Each research query must contain 1–400 characters.")
+    client.identity()
     profile = client.approved_agent(agent_id)
     resource = research_resource(task_id=task_id, agent_id=agent_id, queries=clean_queries)
     # Consume the Owner grant before the first billable provider call. No retry.
