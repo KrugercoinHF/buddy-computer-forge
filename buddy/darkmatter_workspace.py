@@ -102,12 +102,8 @@ def _buddyeco_snapshot() -> dict[str, Any]:
             data = _get_json(base, path, token)
             result[{"records": "knowledge_records", "audit": "audit_events"}.get(key, key)] = _count(data, *count_keys)
             if key == "records" and isinstance(data, dict):
-                rows = data.get("records", data.get("items", []))
-                if isinstance(rows, list):
-                    result["pending_review"] = sum(
-                        1 for row in rows if isinstance(row, dict)
-                        and str(row.get("status", "")).upper() == "PENDING_REVIEW"
-                    )
+                pending = data.get("pending_review")
+                result["pending_review"] = pending if isinstance(pending, int) else None
         except (RuntimeError, ValueError) as exc:
             result[key + "_error"] = str(exc)
             result["status"] = "partially_connected"
