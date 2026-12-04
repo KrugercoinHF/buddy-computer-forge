@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from .darkmatter import DarkMatterEngine, Evidence
 from .intelligence_pipeline import (
     BoardroomRecommendationClient, BuddyEcoClient, BraveSearchProvider,
-    PipelineError, ResearchEvidence, boardroom_recommendation_payload,
+    PipelineError, ResearchEvidence, boardroom_recommendation_payload, synthesize_evidence,
     create_knowledge_approval, create_research_approval, execute_research,
     persist_discovery,
 )
@@ -278,6 +278,7 @@ def research_status() -> dict[str, Any]:
         "buddyeco_agent_identity_configured": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
         "brave_search_configured": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
         "boardroom_recommendation_endpoint_configured": bool(os.getenv("BUDDY_BOARDROOM_RECOMMENDATION_URL", "").strip()),
+        "specialist_synthesis_configured": bool(os.getenv("OPENAI_API_KEY", "").strip() and os.getenv("BUDDY_RESEARCH_SPECIALIST_MODEL", "").strip()),
         "owner_approval_required_for_research": True,
         "second_owner_approval_required_for_knowledge_ingestion": True,
         "limits": {"queries_per_task": 3, "results_per_query": 5, "timeout_seconds": 8, "automatic_retries": 0},
@@ -314,6 +315,15 @@ def research_execute(
             agent_id=payload.agent_profile_id, approval_id=payload.approval_id,
             queries=payload.queries,
         )
+        specialist_synthesis = None
+        specialist_error = None
+        try:
+            specialist_synthesis = synthesize_evidence(
+                client, task_id=payload.task_id, agent_id=payload.agent_profile_id,
+                evidence=evidence,
+            )
+        except PipelineError as exc:
+            specialist_error = str(exc)
         patterns = engine.analyze([
             Evidence(item.evidence_id, item.source_title + " " + item.excerpt,
                      item.source_uri, item.confidence)
@@ -323,6 +333,8 @@ def research_execute(
             "task_id": payload.task_id,
             "agent_profile_id": payload.agent_profile_id,
             "evidence": [item.as_dict() for item in evidence],
+            "specialist_synthesis": specialist_synthesis,
+            "specialist_error": specialist_error,
             "patterns": [
                 {"term": item.term, "evidence_ids": list(item.evidence_ids),
                  "source_uris": list(item.source_uris), "confidence": item.confidence,
