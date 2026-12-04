@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from boardroom_provider import ProviderError, deliberate as provider_deliberate
@@ -297,6 +297,7 @@ def list_darkmatter_recommendations(_: None = Depends(require_owner)) -> dict[st
 @app.post("/api/recommendations", status_code=201)
 def ingest_darkmatter_recommendation(
     payload: DarkMatterRecommendationInput,
+    response: Response,
     _: None = Depends(require_darkmatter_ingestion),
 ) -> dict[str, Any]:
     evidence = [item.model_dump() for item in payload.evidence]
@@ -333,6 +334,7 @@ def ingest_darkmatter_recommendation(
         if existing:
             if not secrets.compare_digest(existing["payload_hash"], payload_hash):
                 raise HTTPException(status_code=409, detail="Task ID already exists with different recommendation content.")
+            response.status_code = 200
             return {"duplicate": True, "recommendation": json.loads(existing["payload"])}
     now = now_utc()
     item = {
