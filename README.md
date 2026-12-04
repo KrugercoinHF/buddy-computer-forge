@@ -23,7 +23,7 @@ export BOARDROOM_OWNER_TOKEN="$(python -c 'import secrets; print(secrets.token_u
 uvicorn boardroom_app:app --host 127.0.0.1 --port 8750
 ```
 
-The existing Python service contains 100 agent profiles, meetings, simulated contributions, advisory voting, minutes and owner-gated proposal decisions. It does not connect external AI providers or execute actions.
+The existing Python meeting service contains 100 agent profiles, deterministic simulated contributions, advisory voting, minutes and owner-gated proposal decisions. Those meeting contributions remain simulation-only. The separate DarkMatter Evidence Desk at `/recommendations` accepts authenticated, source-hash-checked Knowledge Core recommendations, supports Owner-triggered bounded live provider analysis, and records an explicit Owner decision without executing actions.
 
 The new static entry surface is boardroom.html; the read-only replay inspector is player.html. Read INDEX.md for the canonical architecture and safety contract.
 
@@ -60,4 +60,4 @@ node scripts/validate-dev-config.js
 - Lifecycle promotion requires owner evidence; CI success alone does not promote.
 - gh-gate.sh is plan-only by default and must not be run with --apply without an explicit owner decision.
 
-See docs/ai-boardroom-simulator-v1.md, INDEX.md and docs/multimodal-system-integration-v1.md.
+See `docs/ai-boardroom-simulator-v1.md`, `docs/DARKMATTER_BOARDROOM_INTEGRATION.md`, `INDEX.md` and `docs/multimodal-system-integration-v1.md`.
