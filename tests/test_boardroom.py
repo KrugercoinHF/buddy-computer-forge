@@ -132,10 +132,18 @@ def test_darkmatter_ingestion_requires_separate_service_token(client, monkeypatc
     )
     assert response.status_code == 201
     item = response.json()["recommendation"]
+    assert client.get("/api/recommendations").status_code == 401
+    assert client.get("/api/recommendations", headers={"Authorization": "Bearer test-owner-token"}).status_code == 200
     assert item["status"] == "pending_boardroom_review"
     assert item["execution"] == "not_executed"
     assert item["provider_deliberation"] is None
     assert len(item["evidence"]) == 2
+    audit = client.get(
+        f"/api/recommendations/{item['id']}/audit",
+        headers={"Authorization": "Bearer test-owner-token"},
+    )
+    assert audit.status_code == 200
+    assert audit.json()["events"][0]["event_type"] == "DARKMATTER_RECOMMENDATION_RECEIVED"
 
 
 def test_darkmatter_ingestion_checks_provenance_and_task_idempotency(client, monkeypatch):
