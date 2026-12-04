@@ -27,7 +27,7 @@ Never reuse the BuddyEco Owner token as the DarkMatter agent token or Boardroom 
 2. Boardroom validates unique evidence IDs and URLs, HTTPS source URIs, timezone-aware capture timestamps, profile attribution, and each source SHA-256. Task ID is idempotent: same payload returns the original record; changed payload returns HTTP 409.
 3. Boardroom persists the real payload and an audit event. Status is `pending_boardroom_review`; no model is called at ingestion.
 4. The Owner opens `/recommendations`, inspects the actual evidence and enters the Owner token in memory only.
-5. The Owner explicitly invokes `POST /api/recommendations/{id}/deliberate`. This makes one bounded provider call. Tools and execution are disabled. Provider response ID, model, usage, content, timestamp and analysis hash are persisted.
+5. The Owner explicitly invokes `POST /api/recommendations/{id}/deliberate`. This makes one bounded provider call only when the evidence package is at most 20,000 characters; oversized input is rejected before the provider call. Tools and execution are disabled. Provider response ID, model, usage, content, timestamp and analysis hash are persisted. The provider request is capped at 1,200 output tokens, 1 MB response size and the configured 1–90 second timeout.
 6. The Owner explicitly approves or rejects through `POST /api/recommendations/{id}/decision`. The decision is recorded; execution remains `not_executed`.
 
 ## Trust boundary
