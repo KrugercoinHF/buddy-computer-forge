@@ -161,8 +161,9 @@ def health() -> dict[str, Any]:
         "version": "1.0.0",
         "discovery_mode": "local_candidate_analysis",
         "external_research_enabled": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
-        "agent_execution_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
-        "knowledge_writes_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
+        "agent_execution_enabled": False,
+        "research_execution_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip() and os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
+        "knowledge_write_adapter_configured": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
         "owner_approval_required": True,
     }
 
@@ -171,8 +172,8 @@ def health() -> dict[str, Any]:
 def integrations() -> dict[str, Any]:
     notes = [
         "BuddyEco and Boardroom adapters are read-only.",
-        "DarkMatter discoveries remain candidates; source retrieval and provider inference are not enabled.",
-        "Knowledge ingestion and owner decisions remain disabled in this dashboard release.",
+        "Research execution is available only after a one-time Owner approval and requires a dedicated BuddyEco agent identity.",
+        "Knowledge ingestion requires a second Owner approval; Boardroom publishing requires an explicitly configured HTTPS endpoint.",
     ]
     try:
         eco = _buddyeco_snapshot()
