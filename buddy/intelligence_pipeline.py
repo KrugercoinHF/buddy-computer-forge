@@ -352,7 +352,9 @@ def execute_research(client: BuddyEcoClient, provider: BraveSearchProvider, *,
     clean_queries = [query.strip() for query in queries]
     if any(not query or len(query) > 400 for query in clean_queries):
         raise PipelineError("Each research query must contain 1–400 characters.")
-    client.identity()
+    identity = client.identity()
+    if identity["agent_profile_id"] != agent_id:
+        raise PipelineError("Configured BuddyEco agent identity is not bound to the requested profile.")
     profile = client.approved_agent(agent_id)
     resource = research_resource(task_id=task_id, agent_id=agent_id, queries=clean_queries)
     # Consume the Owner grant before the first billable provider call. No retry.
@@ -392,8 +394,11 @@ def create_knowledge_approval(client: BuddyEcoClient, *, task_id: str, term: str
 
 def persist_discovery(client: BuddyEcoClient, *, task_id: str, approval_id: str, term: str,
                       evidence: list[ResearchEvidence], confidence: float) -> dict[str, Any]:
-    client.identity()
-    for profile_id in sorted({item.agent_profile_id for item in evidence}):
+    identity = client.identity()
+    profile_ids = {item.agent_profile_id for item in evidence}
+    if profile_ids != {identity["agent_profile_id"]}:
+        raise PipelineError("Evidence attribution does not match the configured agent identity.")
+    for profile_id in sorted(profile_ids):
         client.approved_agent(profile_id)
     if len(evidence) < 2:
         raise PipelineError("At least two independent evidence records are required.")
