@@ -13,13 +13,21 @@
     "exclude_pull_request_author": true,
     "maximum_age_hours": 24,
     "required_checks": [
-      "Buddy release contract"
+      "test"
     ],
     "baseline_ci_checks": [
-      "Python CI / test"
+      "test"
     ],
     "no_cross_run_evidence_mixing": true,
-    "fail_closed_on_missing_or_stale_evidence": true
+    "fail_closed_on_missing_or_stale_evidence": true,
+    "check_apps": {
+      "test": "github-actions"
+    },
+    "check_groups": [
+      [
+        "test"
+      ]
+    ]
   },
   "permissions": {
     "github_token": "read-only",
