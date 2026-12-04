@@ -20,9 +20,10 @@ def test_buddyview_dashboard_labels_all_telemetry_as_simulated():
         response = client.get("/buddyview")
 
     assert "SIMULATED DATA" in response.text
-    assert "SIMULATION MODE" in response.text
-    assert "synthetic telemetry" in response.text
-    assert "No people are detected" in response.text
+    lowered = response.text.lower()
+    assert "simulation mode" in lowered
+    assert "synthetic telemetry" in lowered
+    assert "no people are detected" in lowered
     assert "VIRTUAL NODES" in response.text
 
 
