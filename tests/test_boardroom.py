@@ -203,3 +203,26 @@ def test_recommendations_dashboard_is_separate_from_simulation(client):
     response = client.get("/recommendations")
     assert response.status_code == 200
     assert "No simulated contributions" in response.text
+
+
+def test_live_boardroom_provider_remains_disabled_without_explicit_opt_in(client, monkeypatch):
+    monkeypatch.setenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "x" * 40)
+    monkeypatch.delenv("BOARDROOM_LIVE_PROVIDER", raising=False)
+    monkeypatch.delenv("BOARDROOM_PROVIDER_API_KEY", raising=False)
+    payload = _darkmatter_payload()
+    item = client.post(
+        "/api/recommendations", json=payload,
+        headers={"Authorization": "Bearer " + "x" * 40},
+    ).json()["recommendation"]
+    response = client.post(
+        f"/api/recommendations/{item['id']}/deliberate",
+        headers={"Authorization": "Bearer test-owner-token"},
+    )
+    assert response.status_code == 503
+    unchanged = client.get(
+        f"/api/recommendations/{item['id']}",
+        headers={"Authorization": "Bearer test-owner-token"},
+    )
+    assert unchanged.status_code == 200
+    assert unchanged.json()["provider_deliberation"] is None
+    assert unchanged.json()["status"] == "pending_boardroom_review"
