@@ -51,12 +51,14 @@ on:
         description: "Exact prior artifact name to download"
         required: false
         type: string
+      evidence_run_ids:
+        description: "Newline-separated run IDs for plan, execute, ingestion, persist, read-back and Boardroom phase artifacts (final phase)"
+        required: false
+        type: string
 
 permissions:
   contents: read
   actions: read
-  id-token: write
-  attestations: write
 
 jobs:
   accept:
@@ -98,7 +100,7 @@ jobs:
           PY
 
       - name: Download prior phase artifact when required
-        if: ${{ inputs.phase != 'plan' }}
+        if: ${{ contains(fromJSON('["execute","ingest-plan","persist","boardroom"]'), inputs.phase) }}
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.previous_artifact_name }}
@@ -135,12 +137,12 @@ jobs:
               (( ${#query_args[@]} >= 1 && ${#query_args[@]} <= 3 )) || { echo "Supply one to three queries"; exit 2; }
               python scripts/live_darkmatter_integration.py plan \
                 --task-id "$TASK_ID" --agent-profile-id "$AGENT_PROFILE_ID" \
-                --queries "${query_args[@]}" --output evidence/approval-request.json
+                --queries "${query_args[@]}" --output evidence/research-approval-request.json
               ;;
             execute)
               [[ -n "$APPROVAL_ID" ]] || { echo "approval_id is required after BuddyEco Owner approval"; exit 2; }
-              PLAN_FILE="evidence/prior/darkmatter-research-plan.json"
-              [[ -f "$PLAN_FILE" ]] || PLAN_FILE="evidence/prior/approval-request.json"
+              PLAN_FILE="evidence/prior/research-approval-request.json"
+              [[ -f "$PLAN_FILE" ]] || { echo "Prior research approval artifact is missing"; exit 2; }
               python scripts/live_darkmatter_integration.py execute \
                 --plan-file "$PLAN_FILE" --approval-id "$APPROVAL_ID" \
                 --output evidence/provider-response.json
@@ -159,7 +161,7 @@ jobs:
               python scripts/live_darkmatter_integration.py ingest-plan \
                 --task-id "$TASK_ID" --term "$TERM" \
                 --evidence-file evidence/prior/provider-response.json \
-                --output evidence/approval-request.json
+                --output evidence/ingestion-approval-request.json
               ;;
             persist)
               [[ -n "$TERM" && -n "$APPROVAL_ID" ]] || { echo "term and approval_id are required"; exit 2; }
@@ -171,7 +173,7 @@ jobs:
             verify)
               [[ -n "$RECORD_ID" ]] || { echo "record_id is required"; exit 2; }
               python scripts/live_darkmatter_integration.py verify --record-id "$RECORD_ID" \
-                | tee evidence/owner-readback.json
+                --output evidence/owner-readback.json
               ;;
             boardroom)
               [[ -n "$TERM" && -n "$RECORD_ID" ]] || { echo "term and record_id are required"; exit 2; }
@@ -183,12 +185,31 @@ jobs:
             verify-boardroom)
               [[ -n "$RECOMMENDATION_ID" ]] || { echo "recommendation_id is required"; exit 2; }
               python scripts/live_darkmatter_integration.py verify-boardroom \
-                --recommendation-id "$RECOMMENDATION_ID" | tee evidence/boardroom-audit.json
+                --recommendation-id "$RECOMMENDATION_ID" --output evidence/boardroom-audit.json
               ;;
             *)
               echo "Unsupported phase"; exit 2
               ;;
           esac
+
+      - name: Download all phase evidence for final manifest
+        if: ${{ inputs.phase == 'verify-boardroom' }}
+        env:
+          EVIDENCE_RUN_IDS: ${{ inputs.evidence_run_ids }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ -n "$EVIDENCE_RUN_IDS" ]] || { echo "evidence_run_ids is required for final acceptance"; exit 2; }
+          mkdir -p evidence/collected
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID"; exit 2; }
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --dir "evidence/collected/$run_id"
+          done <<< "$EVIDENCE_RUN_IDS"
+          mkdir -p evidence/collected/current
+          cp evidence/boardroom-audit.json evidence/collected/current/boardroom-audit.json
+          python scripts/build_darkmatter_manifest.py --evidence-dir evidence/collected \
+            --task-id "$TASK_ID" --output evidence/acceptance-manifest.json
 
       - name: Mark phase manifest
         if: always()
