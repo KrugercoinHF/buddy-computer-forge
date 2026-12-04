@@ -7,7 +7,7 @@ blueprint for review before any owner-authorized release.
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from .auth import require_owner_token
+from .main import require_owner_token
 from fastapi import Depends
 from pathlib import Path
 
