@@ -17,9 +17,11 @@ from typing import Any
 import requests
 
 from buddy.intelligence_pipeline import (
+    BoardroomRecommendationClient,
     BuddyEcoClient,
     BraveSearchProvider,
     PipelineError,
+    boardroom_recommendation_payload,
     ResearchEvidence,
     create_knowledge_approval,
     create_research_approval,
@@ -197,6 +199,86 @@ def command_verify(args: argparse.Namespace) -> None:
         raise PipelineError("One or more live read-back assertions failed.")
 
 
+def command_boardroom(args: argparse.Namespace) -> None:
+    artifact = json.loads(Path(args.evidence_file).read_text(encoding="utf-8"))
+    evidence = load_evidence(args.evidence_file)
+    synthesis = artifact.get("specialist_synthesis")
+    synthesis_text = synthesis.get("text") if isinstance(synthesis, dict) else None
+    payload = boardroom_recommendation_payload(
+        task_id=args.task_id, term=args.term, evidence=evidence,
+        confidence=args.confidence, knowledge_record_id=args.knowledge_record_id,
+        specialist_synthesis=synthesis_text,
+    )
+    sink = BoardroomRecommendationClient(
+        required_env("BUDDY_BOARDROOM_RECOMMENDATION_URL"),
+        required_env("BUDDY_BOARDROOM_RECOMMENDATION_TOKEN"),
+    )
+    result = sink.publish(payload)
+    recommendation = result.get("recommendation") if isinstance(result, dict) else None
+    if not isinstance(recommendation, dict) or not recommendation.get("id"):
+        raise PipelineError("Boardroom did not return a persisted recommendation ID.")
+    write_json(args.output, {
+        "recommendation_id": recommendation["id"],
+        "task_id": recommendation.get("task_id"),
+        "knowledge_record_id": recommendation.get("knowledge_record_id"),
+        "status": recommendation.get("status"),
+        "payload_sha256": recommendation.get("payload_sha256"),
+        "evidence_count": len(recommendation.get("evidence", [])),
+        "provider_deliberation": recommendation.get("provider_deliberation"),
+        "owner_action_required": "Open the Boardroom /recommendations page and inspect the actual record. No live deliberation was triggered.",
+    })
+
+
+def command_verify_boardroom(args: argparse.Namespace) -> None:
+    base = required_env("BOARDROOM_API_URL").rstrip("/")
+    token = required_env("BOARDROOM_OWNER_TOKEN")
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    try:
+        response = requests.get(
+            base + f"/api/recommendations/{args.recommendation_id}",
+            headers=headers, timeout=(3.0, 10.0), verify=True, allow_redirects=False,
+        )
+        if response.is_redirect:
+            raise PipelineError("Boardroom recommendation endpoint redirected; verification stopped.")
+        response.raise_for_status()
+        record = response.json()
+        audit_response = requests.get(
+            base + f"/api/recommendations/{args.recommendation_id}/audit",
+            headers=headers, timeout=(3.0, 10.0), verify=True, allow_redirects=False,
+        )
+        if audit_response.is_redirect:
+            raise PipelineError("Boardroom audit endpoint redirected; verification stopped.")
+        audit_response.raise_for_status()
+        audit = audit_response.json()
+    except requests.RequestException as exc:
+        raise PipelineError("Live Boardroom Owner read-back failed; credentials were not logged.") from exc
+    events = audit.get("events", [])
+    checks = {
+        "recommendation_id_matches": record.get("id") == args.recommendation_id,
+        "real_task_id_present": bool(record.get("task_id")),
+        "knowledge_record_link_present": bool(record.get("knowledge_record_id")),
+        "status_waits_for_boardroom_owner": record.get("status") == "pending_boardroom_review",
+        "no_provider_deliberation_claimed": record.get("provider_deliberation") is None,
+        "execution_disabled": record.get("execution") == "not_executed",
+        "evidence_count_at_least_two": isinstance(record.get("evidence"), list) and len(record["evidence"]) >= 2,
+        "ingestion_audit_present": any(
+            item.get("event_type") == "DARKMATTER_RECOMMENDATION_RECEIVED" for item in events
+        ),
+    }
+    result = {
+        "recommendation_id": args.recommendation_id,
+        "status": record.get("status"),
+        "evidence_count": len(record.get("evidence", [])),
+        "audit_event_count": len(events),
+        "checks": checks,
+        "live_boardroom_ingestion_result": "PASS" if all(checks.values()) else "FAIL",
+        "next_owner_action": "Inspect evidence, then explicitly invoke live deliberation in the Boardroom UI. No provider call has yet been made.",
+    }
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    if not all(checks.values()):
+        raise PipelineError("One or more live Boardroom read-back assertions failed.")
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__)
     commands = root.add_subparsers(dest="command", required=True)
@@ -234,6 +316,19 @@ def parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="Read the persisted record using an Owner token.")
     verify.add_argument("--record-id", required=True)
     verify.set_defaults(func=command_verify)
+
+    boardroom = commands.add_parser("boardroom", help="Publish a persisted Knowledge Core candidate to the real Boardroom API.")
+    boardroom.add_argument("--task-id", required=True)
+    boardroom.add_argument("--term", required=True)
+    boardroom.add_argument("--knowledge-record-id", required=True)
+    boardroom.add_argument("--evidence-file", required=True)
+    boardroom.add_argument("--confidence", type=float, default=0.5)
+    boardroom.add_argument("--output", default="artifacts/darkmatter-boardroom-record.json")
+    boardroom.set_defaults(func=command_boardroom)
+
+    verify_boardroom = commands.add_parser("verify-boardroom", help="Read back the Boardroom record and audit using the Owner identity.")
+    verify_boardroom.add_argument("--recommendation-id", required=True)
+    verify_boardroom.set_defaults(func=command_verify_boardroom)
     return root
 
 
