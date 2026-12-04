@@ -196,3 +196,21 @@ def test_specialist_configuration_requires_key_and_model_pair(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "configured-key")
     with pytest.raises(PipelineError, match="both"):
         configured_specialist_model()
+
+
+def test_boardroom_payload_requires_one_agent_and_persisted_knowledge_record():
+    evidence = evidence_set()
+    payload = boardroom_recommendation_payload(
+        task_id="task-live-1", term="cross-domain candidate",
+        evidence=evidence, confidence=0.72, knowledge_record_id="knowledge-123",
+        specialist_synthesis="Candidate synthesis citing evidence-1 and evidence-2.",
+    )
+    assert payload["agent_profile_id"] == "research-agent-01"
+    assert payload["knowledge_record_id"] == "knowledge-123"
+    assert payload["trust_state"] == "UNVERIFIED"
+    assert payload["specialist_synthesis"].startswith("Candidate synthesis")
+    with pytest.raises(PipelineError, match="persisted Knowledge Core record"):
+        boardroom_recommendation_payload(
+            task_id="task-live-1", term="cross-domain candidate",
+            evidence=evidence, confidence=0.72, knowledge_record_id="",
+        )
