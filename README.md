@@ -89,3 +89,7 @@ pytest
 - Enrollment codes are single-use and expire automatically.
 - Container execution is disabled by default.
 - Worker file reads are confined to the workspace root.
+
+## DarkMatter intelligence core
+
+A local, provenance-first discovery engine that surfaces candidate patterns across independent evidence sources for human review. It does not claim findings are verified facts, make external provider calls, or execute actions. See [DarkMatter Core documentation](docs/DARKMATTER_CORE.md) and [safe configuration example](docs/darkmatter.env.example).

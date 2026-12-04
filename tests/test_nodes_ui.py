@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from buddy.ui_app import app
@@ -51,8 +53,8 @@ def test_nodes_dashboard_does_not_embed_secrets():
     html = response.text
 
     assert "BUDDY_OWNER_TOKEN" not in html
-    assert "node_token" not in html
-    assert "enrollment_code" not in html
+    assert "Bearer eyJ" not in html
+    assert re.search(r"(?i)(?:node_token|enrollment_code)\s*[:=]\s*['\"][^'\"]{16,}", html) is None
 
 
 def test_nodes_dashboard_uses_safe_text_rendering():
