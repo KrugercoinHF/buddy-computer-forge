@@ -67,9 +67,19 @@ def main() -> int:
         "boardroom_audit_verified": audit.get("live_boardroom_ingestion_result") == "PASS"
             and bool(audit.get("audit", {}).get("events")),
         "source_hashes_match_provider_evidence": (
-            len(hashes) >= 2
-            and {x.get("evidence_id"): x.get("source_hash") for x in hashes}
-            == {x.get("evidence_id"): x.get("source_hash") for x in provider.get("evidence", [])}
+            isinstance(hashes, list)
+            and isinstance(provider.get("evidence"), list)
+            and len({
+                (str(x.get("evidence_id")), str(x.get("source_hash")))
+                for x in hashes if isinstance(x, dict)
+            }) >= 2
+            and {
+                (str(x.get("evidence_id")), str(x.get("source_hash")))
+                for x in hashes if isinstance(x, dict)
+            } == {
+                (str(x.get("evidence_id")), str(x.get("source_hash")))
+                for x in provider.get("evidence", []) if isinstance(x, dict)
+            }
         ),
         "task_ids_consistent": (
             provider.get("task_id") == args.task_id
@@ -94,7 +104,7 @@ def main() -> int:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(manifest, indent=2, ensure_ascii=False))
     return 0 if all(checks.values()) else 2
 
