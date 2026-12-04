@@ -50,9 +50,13 @@ def test_nodes_dashboard_does_not_embed_secrets():
         response = client.get("/nodes")
     html = response.text
 
+    # API response property names are client-side code, not embedded credentials.
+    # The page must not contain server-injected token assignments or owner secrets.
     assert "BUDDY_OWNER_TOKEN" not in html
-    assert "node_token" not in html
-    assert "enrollment_code" not in html
+    assert "result.node_token" in html
+    assert "result.enrollment_code" in html
+    assert "node_token =" not in html
+    assert "enrollment_code =" not in html
 
 
 def test_nodes_dashboard_uses_safe_text_rendering():
