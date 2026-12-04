@@ -1,0 +1,36 @@
+name: Buddy Live Evidence Resolution
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: "Full 40-character PR head commit SHA"
+        required: true
+        type: string
+      pull_request_number:
+        description: "Open same-repository pull request number"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  resolve-evidence:
+    name: Resolve exact-SHA release evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out policy and resolver
+        uses: actions/checkout@v4
+      - name: Resolve GitHub checks and independent approvals
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BUDDY_POLICY_REPOSITORY: ${{ github.repository }}
+          BUDDY_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          BUDDY_PULL_REQUEST_NUMBER: ${{ inputs.pull_request_number }}
+        run: python3 scripts/resolve_buddy_release_evidence.py
