@@ -89,9 +89,14 @@ def command_execute(args: argparse.Namespace) -> None:
     )
     if len(evidence) < 2:
         raise PipelineError("Live research returned fewer than two independent HTTPS sources.")
+    synthesis = synthesize_evidence(
+        client(), task_id=plan["task_id"], agent_id=plan["agent_profile_id"],
+        evidence=evidence,
+    )
     write_json(args.output, {
         "task_id": plan["task_id"],
         "agent_profile_id": plan["agent_profile_id"],
+        "specialist_synthesis": synthesis,
         "evidence": [item.as_dict() for item in evidence],
         "evidence_count": len(evidence),
         "status": "LIVE_RESEARCH_CAPTURED_UNVERIFIED",
