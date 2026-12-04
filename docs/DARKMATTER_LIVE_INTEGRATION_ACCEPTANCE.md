@@ -11,6 +11,10 @@ Set these variables only in a private operator environment; never commit them or
 - `BRAVE_SEARCH_API_KEY`: live Brave Search credential.
 - `BUDDY_ECO_OWNER_TOKEN`: separate active Owner token, used only for read-back verification.
 - Optional pair: `OPENAI_API_KEY` and `BUDDY_RESEARCH_SPECIALIST_MODEL` for one bounded live specialist synthesis call.
+- `BUDDY_BOARDROOM_RECOMMENDATION_URL`: deployed Boardroom HTTPS URL ending in `/api/recommendations`.
+- `BUDDY_BOARDROOM_RECOMMENDATION_TOKEN`: dedicated service credential matching Boardroom's `BOARDROOM_DARKMATTER_INGESTION_TOKEN`.
+- `BOARDROOM_API_URL`: Boardroom API base URL for Owner-authenticated read-back.
+- `BOARDROOM_OWNER_TOKEN`: separate Boardroom Owner token for read-back verification; never used as a service token.
 
 Do not use the Founder/Owner token as the agent token. The Owner token is never passed to research or ingestion requests.
 
@@ -95,3 +99,30 @@ Only this final live read-back can report `live_integration_result: PASS`. A uni
 - No automatic Owner approval, no automatic Knowledge Core approval, no arbitrary agent execution, no deployment and no repository mutation.
 - Keep generated evidence artifacts private; research excerpts may contain sensitive or licensed material.
 - The script does not call the Boardroom. Boardroom delivery is a separate integration gate requiring a reviewed live write API contract and its own real-service acceptance test.
+
+
+### 6. Publish the persisted candidate to the real Boardroom API
+
+Only after BuddyEco returns the actual Knowledge Core record ID:
+
+```bash
+python scripts/live_darkmatter_integration.py boardroom \
+  --task-id dm-live-acceptance-001 \
+  --term "candidate discovery title" \
+  --knowledge-record-id THE_RETURNED_KNOWLEDGE_RECORD_ID \
+  --evidence-file artifacts/dm-evidence.json \
+  --output artifacts/dm-boardroom-record.json
+```
+
+This submits the exact provenance-bearing payload to the configured Boardroom `POST /api/recommendations` endpoint. It does not invoke a model or approve anything.
+
+### 7. Verify the real Boardroom record and audit event
+
+```bash
+python scripts/live_darkmatter_integration.py verify-boardroom \
+  --recommendation-id THE_RETURNED_BOARDROOM_RECOMMENDATION_ID
+```
+
+This uses the separate Boardroom Owner token to read the recommendation and its audit trail. Only a successful live read-back can report `live_boardroom_ingestion_result: PASS`.
+
+Then open the deployed Boardroom `/recommendations` page. The Owner inspects the evidence and explicitly triggers one live provider deliberation. The provider response ID, model, usage and analysis hash must be retained. The Owner then separately approves or rejects. The legacy simulated meeting workflow is not involved.
