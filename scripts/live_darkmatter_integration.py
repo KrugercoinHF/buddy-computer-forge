@@ -322,6 +322,7 @@ def parser() -> argparse.ArgumentParser:
 
     verify = commands.add_parser("verify", help="Read the persisted record using an Owner token.")
     verify.add_argument("--record-id", required=True)
+    verify.add_argument("--output", default="artifacts/darkmatter-owner-readback.json")
     verify.set_defaults(func=command_verify)
 
     boardroom = commands.add_parser("boardroom", help="Publish a persisted Knowledge Core candidate to the real Boardroom API.")
@@ -335,6 +336,7 @@ def parser() -> argparse.ArgumentParser:
 
     verify_boardroom = commands.add_parser("verify-boardroom", help="Read back the Boardroom record and audit using the Owner identity.")
     verify_boardroom.add_argument("--recommendation-id", required=True)
+    verify_boardroom.add_argument("--output", default="artifacts/darkmatter-boardroom-audit.json")
     verify_boardroom.set_defaults(func=command_verify_boardroom)
     return root
 
