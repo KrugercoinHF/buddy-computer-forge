@@ -5,6 +5,7 @@ Opt-in only. This module performs a single model request and has no tool executi
 from __future__ import annotations
 import json, os, urllib.request, urllib.error
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 @dataclass(frozen=True)
 class ProviderConfig:
@@ -19,6 +20,12 @@ class ProviderConfig:
         model = os.getenv("BOARDROOM_PROVIDER_MODEL", "gpt-4o-mini")
         key = os.getenv("BOARDROOM_PROVIDER_API_KEY")
         timeout = float(os.getenv("BOARDROOM_PROVIDER_TIMEOUT", "30"))
+        parsed = urlparse(base)
+        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if parsed.scheme != "https" and not local_http:
+            raise ValueError("Provider base URL must use HTTPS (HTTP is permitted only on loopback).")
+        if not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("Provider base URL must not contain credentials, query or fragment.")
         if not 1 <= timeout <= 90:
             raise ValueError("Provider timeout must be between 1 and 90 seconds.")
         if not model or len(model) > 200:
@@ -61,17 +68,25 @@ def deliberate(system_prompt: str, user_prompt: str) -> dict:
     if cfg.api_key:
         headers["Authorization"] = "Bearer " + cfg.api_key
     req = urllib.request.Request(cfg.base_url + "/chat/completions", data=body, headers=headers, method="POST")
+    class RefuseRedirects(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    opener = urllib.request.build_opener(RefuseRedirects())
     try:
-        with urllib.request.urlopen(req, timeout=cfg.timeout_seconds) as response:
-            raw = response.read(1_000_000).decode("utf-8")
-        data = json.loads(raw)
+        with opener.open(req, timeout=cfg.timeout_seconds) as response:
+            raw = response.read(1_000_001)
+        if len(raw) > 1_000_000:
+            raise ProviderError("Provider response exceeded the 1 MB response limit.")
+        data = json.loads(raw.decode("utf-8"))
         answer = data["choices"][0]["message"]["content"]
+        if not isinstance(answer, str) or not answer.strip():
+            raise ProviderError("Provider returned an empty or unsupported response.")
         usage = data.get("usage", {})
         return {"provider":"openai-compatible", "model":cfg.model, "content":answer,
-                "usage":usage, "tool_calls_disabled":True}
+                "response_id":data.get("id"), "usage":usage, "tool_calls_disabled":True}
     except urllib.error.HTTPError as exc:
         raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
     except urllib.error.URLError:
         raise ProviderError("Provider connection failed.") from None
-    except (ValueError, KeyError, IndexError, TypeError):
+    except (UnicodeDecodeError, ValueError, KeyError, IndexError, TypeError):
         raise ProviderError("Provider returned an invalid response.") from None
