@@ -522,16 +522,23 @@ def persist_discovery(client: BuddyEcoClient, *, task_id: str, approval_id: str,
 
 def boardroom_recommendation_payload(*, task_id: str, term: str,
                                      evidence: list[ResearchEvidence], confidence: float,
-                                     knowledge_record_id: str | None = None) -> dict[str, Any]:
-    """Canonical evidence-backed recommendation for a separately configured Boardroom sink."""
+                                     knowledge_record_id: str,
+                                     specialist_synthesis: str | None = None) -> dict[str, Any]:
+    """Build the exact provenance-bearing contract accepted by the Boardroom service."""
+    profile_ids = {item.agent_profile_id for item in evidence}
+    if len(profile_ids) != 1 or not knowledge_record_id:
+        raise PipelineError("Boardroom publication requires one attributed profile and a persisted Knowledge Core record.")
     return {
         "schema_version": "buddy.boardroom.recommendation.v1",
         "task_id": task_id,
         "kind": "DARKMATTER_DISCOVERY_CANDIDATE",
         "title": term,
+        "term": term,
         "confidence": confidence,
         "knowledge_record_id": knowledge_record_id,
+        "agent_profile_id": next(iter(profile_ids)),
         "evidence": [item.as_dict() for item in evidence],
+        "specialist_synthesis": specialist_synthesis,
         "decision_required": "FOUNDER_OWNER_REVIEW",
         "trust_state": "UNVERIFIED",
     }
