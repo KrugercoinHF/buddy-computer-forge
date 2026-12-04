@@ -235,7 +235,7 @@ def test_oversized_boardroom_evidence_is_rejected_before_provider_call(client, m
         source = {
             "source_uri": f"https://research.example/large-{index}",
             "source_title": f"Large source {index}",
-            "excerpt": "evidence " * 900,
+            "excerpt": "evidence " * 700,
         }
         payload["evidence"].append({
             "evidence_id": f"large-evidence-{index}",
