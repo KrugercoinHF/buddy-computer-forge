@@ -9,16 +9,23 @@ decisions, provider inference and agent execution are deliberately not exposed.
 from __future__ import annotations
 
 import os
+import hmac
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 import requests
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from .darkmatter import DarkMatterEngine, Evidence
+from .intelligence_pipeline import (
+    BoardroomRecommendationClient, BuddyEcoClient, BraveSearchProvider,
+    PipelineError, ResearchEvidence, boardroom_recommendation_payload,
+    create_knowledge_approval, create_research_approval, execute_research,
+    persist_discovery,
+)
 
 ROOT = Path(__file__).resolve().parent
 DASHBOARD = ROOT / "darkmatter_dashboard.html"
@@ -153,9 +160,9 @@ def health() -> dict[str, Any]:
         "service": "buddy-darkmatter-core",
         "version": "1.0.0",
         "discovery_mode": "local_candidate_analysis",
-        "external_research_enabled": False,
-        "agent_execution_enabled": False,
-        "knowledge_writes_enabled": False,
+        "external_research_enabled": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
+        "agent_execution_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
+        "knowledge_writes_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
         "owner_approval_required": True,
     }
 
@@ -203,3 +210,175 @@ def discover(payload: DiscoveryRequest) -> dict[str, Any]:
         ],
         "trust_notice": "Candidate patterns only; not verified facts or causal relationships.",
     }
+
+
+class ResearchPlanInput(BaseModel):
+    task_id: str = Field(min_length=1, max_length=120)
+    agent_profile_id: str = Field(min_length=1, max_length=120)
+    queries: list[str] = Field(min_length=1, max_length=3)
+
+
+class ResearchExecuteInput(ResearchPlanInput):
+    approval_id: str = Field(min_length=1, max_length=36)
+
+
+class ResearchEvidenceInput(BaseModel):
+    evidence_id: str = Field(min_length=1, max_length=120)
+    source_uri: str = Field(min_length=8, max_length=2048)
+    source_title: str = Field(default="", max_length=240)
+    excerpt: str = Field(default="", max_length=8000)
+    source_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    captured_at: str = Field(min_length=10, max_length=64)
+    agent_profile_id: str = Field(min_length=1, max_length=120)
+    confidence: float = Field(default=0.5, ge=0, le=1)
+
+
+class KnowledgeApprovalInput(BaseModel):
+    task_id: str = Field(min_length=1, max_length=120)
+    term: str = Field(min_length=1, max_length=240)
+    evidence: list[ResearchEvidenceInput] = Field(min_length=2, max_length=15)
+    confidence: float = Field(ge=0, le=1)
+
+
+class KnowledgePersistInput(KnowledgeApprovalInput):
+    approval_id: str = Field(min_length=1, max_length=36)
+
+
+class BoardroomPublishInput(KnowledgeApprovalInput):
+    knowledge_record_id: str | None = Field(default=None, max_length=120)
+
+
+def _require_control_token(token: str | None) -> None:
+    expected = os.getenv("BUDDY_DARKMATTER_CONTROL_TOKEN", "").strip()
+    if len(expected) < 32:
+        raise HTTPException(status_code=503, detail="DarkMatter control authentication is not configured.")
+    if not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="A valid DarkMatter control token is required.")
+
+
+def _pipeline_client() -> BuddyEcoClient:
+    try:
+        return BuddyEcoClient(
+            os.getenv("BUDDY_ECO_API_URL", ""),
+            os.getenv("BUDDY_ECO_AGENT_TOKEN", ""),
+        )
+    except PipelineError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+def _research_evidence(items: list[ResearchEvidenceInput]) -> list[ResearchEvidence]:
+    return [ResearchEvidence(**item.model_dump()) for item in items]
+
+
+@app.get("/api/research/status")
+def research_status() -> dict[str, Any]:
+    return {
+        "buddyeco_agent_identity_configured": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
+        "brave_search_configured": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
+        "boardroom_recommendation_endpoint_configured": bool(os.getenv("BUDDY_BOARDROOM_RECOMMENDATION_URL", "").strip()),
+        "owner_approval_required_for_research": True,
+        "second_owner_approval_required_for_knowledge_ingestion": True,
+        "limits": {"queries_per_task": 3, "results_per_query": 5, "timeout_seconds": 8, "automatic_retries": 0},
+        "live_provider_verified": False,
+    }
+
+
+@app.post("/api/research/plan")
+def research_plan(
+    payload: ResearchPlanInput,
+    control_token: str | None = Header(default=None, alias="X-Buddy-Control-Token"),
+) -> dict[str, Any]:
+    _require_control_token(control_token)
+    try:
+        return create_research_approval(
+            _pipeline_client(), task_id=payload.task_id,
+            agent_id=payload.agent_profile_id, queries=payload.queries,
+        )
+    except PipelineError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/research/execute")
+def research_execute(
+    payload: ResearchExecuteInput,
+    control_token: str | None = Header(default=None, alias="X-Buddy-Control-Token"),
+) -> dict[str, Any]:
+    _require_control_token(control_token)
+    try:
+        client = _pipeline_client()
+        provider = BraveSearchProvider(os.getenv("BRAVE_SEARCH_API_KEY", ""))
+        evidence = execute_research(
+            client, provider, task_id=payload.task_id,
+            agent_id=payload.agent_profile_id, approval_id=payload.approval_id,
+            queries=payload.queries,
+        )
+        patterns = engine.analyze([
+            Evidence(item.evidence_id, item.source_title + " " + item.excerpt,
+                     item.source_uri, item.confidence)
+            for item in evidence
+        ])
+        return {
+            "task_id": payload.task_id,
+            "agent_profile_id": payload.agent_profile_id,
+            "evidence": [item.as_dict() for item in evidence],
+            "patterns": [
+                {"term": item.term, "evidence_ids": list(item.evidence_ids),
+                 "source_uris": list(item.source_uris), "confidence": item.confidence,
+                 "status": item.status}
+                for item in patterns
+            ],
+            "trust_notice": "Research results are source-attributed candidates; all claims remain UNVERIFIED.",
+        }
+    except PipelineError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/research/knowledge-approval")
+def research_knowledge_approval(
+    payload: KnowledgeApprovalInput,
+    control_token: str | None = Header(default=None, alias="X-Buddy-Control-Token"),
+) -> dict[str, Any]:
+    _require_control_token(control_token)
+    try:
+        return create_knowledge_approval(
+            _pipeline_client(), task_id=payload.task_id, term=payload.term,
+            evidence=_research_evidence(payload.evidence), confidence=payload.confidence,
+        )
+    except PipelineError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/research/persist")
+def research_persist(
+    payload: KnowledgePersistInput,
+    control_token: str | None = Header(default=None, alias="X-Buddy-Control-Token"),
+) -> dict[str, Any]:
+    _require_control_token(control_token)
+    try:
+        return persist_discovery(
+            _pipeline_client(), task_id=payload.task_id,
+            approval_id=payload.approval_id, term=payload.term,
+            evidence=_research_evidence(payload.evidence), confidence=payload.confidence,
+        )
+    except PipelineError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/research/boardroom")
+def research_boardroom(
+    payload: BoardroomPublishInput,
+    control_token: str | None = Header(default=None, alias="X-Buddy-Control-Token"),
+) -> dict[str, Any]:
+    _require_control_token(control_token)
+    endpoint = os.getenv("BUDDY_BOARDROOM_RECOMMENDATION_URL", "").strip()
+    token = os.getenv("BUDDY_BOARDROOM_RECOMMENDATION_TOKEN", "").strip()
+    try:
+        sink = BoardroomRecommendationClient(endpoint, token)
+        recommendation = boardroom_recommendation_payload(
+            task_id=payload.task_id, term=payload.term,
+            evidence=_research_evidence(payload.evidence), confidence=payload.confidence,
+            knowledge_record_id=payload.knowledge_record_id,
+        )
+        return {"published": True, "result": sink.publish(recommendation)}
+    except PipelineError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
