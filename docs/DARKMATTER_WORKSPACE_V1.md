@@ -11,7 +11,7 @@ uvicorn buddy.darkmatter_workspace:app --host 127.0.0.1 --port 8762
 
 Open http://127.0.0.1:8762/. Keep this service bound to loopback. Do not expose it to a network without a separate authentication, CSRF, rate-limit, TLS and security review.
 
-## Optional read-only integrations
+## Optional read-only status integrations
 
 Set these in the local process environment (never commit credentials):
 
@@ -24,9 +24,9 @@ The adapter checks BuddyEco agent registry, Knowledge Core records, Knowledge Co
 
 ## Capability boundary
 
-The dashboard's original local discovery workspace is read-only. The follow-on pipeline adds narrowly scoped research and Knowledge Core write routes, each protected by a local control token and BuddyEco Owner approval. It does not enable general-purpose agent execution, shell/computer control, repository mutation, deployment or arbitrary external actions.
+The dashboard's original local discovery workspace is read-only. The follow-on pipeline adds narrowly scoped research and Knowledge Core write routes, each protected by a local control token and distinct BuddyEco Owner approvals. It does not enable general-purpose agent execution, shell/computer control, repository mutation, deployment or arbitrary external actions.
 
-The Boardroom simulator remains simulation-only. Its deterministic sample contributions are not live model reasoning. A separate live recommendation sink is not connected until the Boardroom service publishes and confirms a reviewed write contract.
+The Boardroom simulator remains simulation-only. Its deterministic sample contributions are not live model reasoning. The opt-in provider adapter is a model-call foundation, not a live Boardroom recommendation-ingestion API; the live recommendation sink remains disconnected until the Boardroom service publishes and confirms a reviewed write contract.
 
 ## Governed intelligence-to-decision pipeline (follow-on)
 
@@ -62,3 +62,8 @@ The follow-on implementation adds a bounded Brave Search adapter and gated orche
 3. The resulting Knowledge Core record remains pending; the Owner separately approves or rejects retrieval through `POST /v1/knowledge/records/{id}/decision`.
 
 A research approval does not approve knowledge ingestion. A knowledge-ingestion approval does not approve retrieval. Neither grants permission to publish externally, deploy, merge, execute computer operations or run arbitrary agent tasks.
+
+
+## Live service acceptance runner
+
+Use [DARKMATTER_LIVE_INTEGRATION_ACCEPTANCE.md](DARKMATTER_LIVE_INTEGRATION_ACCEPTANCE.md) and `scripts/live_darkmatter_integration.py` to execute the real BuddyEco integration in five explicit phases: research approval request, live research, separate ingestion approval request, persistence, and Owner-authenticated read-back. The script never approves either request. Only the final Owner read-back can report a live integration PASS. Unit tests and provider configuration are not live evidence.
