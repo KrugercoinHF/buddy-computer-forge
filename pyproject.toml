@@ -24,3 +24,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["buddy", "worker"]
+
+[tool.setuptools.package-data]
+buddy = ["buddyview_dashboard.html"]
