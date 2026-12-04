@@ -272,6 +272,9 @@ def health() -> dict[str, Any]:
     return {"status":"ok","service":"buddy-ai-boardroom","version":APP_VERSION,
         "agent_directory_size":len(AGENTS),"provider_mode":"simulation_only",
         "external_models_connected":False,"execution_enabled":False,
+        "darkmatter_ingestion_configured":len(os.getenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "").strip()) >= 32,
+        "live_recommendation_analysis_opt_in":os.getenv("BOARDROOM_LIVE_PROVIDER", "false").lower() == "true",
+        "provider_credential_configured":bool(os.getenv("BOARDROOM_PROVIDER_API_KEY", "").strip()),
         "owner_approval_required_for_proposals":True}
 
 @app.get("/recommendations", response_class=HTMLResponse)
@@ -387,6 +390,7 @@ def deliberate_darkmatter_recommendation(
     deliberation = {
         "provider": provider_result.get("provider"),
         "model": provider_result.get("model"),
+        "response_id": provider_result.get("response_id"),
         "content": provider_result.get("content"),
         "usage": provider_result.get("usage"),
         "tool_calls_disabled": provider_result.get("tool_calls_disabled") is True,
