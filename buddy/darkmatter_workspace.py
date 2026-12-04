@@ -260,7 +260,8 @@ class KnowledgePersistInput(KnowledgeApprovalInput):
 
 
 class BoardroomPublishInput(KnowledgeApprovalInput):
-    knowledge_record_id: str | None = Field(default=None, max_length=120)
+    knowledge_record_id: str = Field(min_length=1, max_length=120)
+    specialist_synthesis: str | None = Field(default=None, max_length=6000)
 
 
 def _require_control_token(token: str | None) -> None:
@@ -405,6 +406,7 @@ def research_boardroom(
             task_id=payload.task_id, term=payload.term,
             evidence=_research_evidence(payload.evidence), confidence=payload.confidence,
             knowledge_record_id=payload.knowledge_record_id,
+            specialist_synthesis=payload.specialist_synthesis,
         )
         return {"published": True, "result": sink.publish(recommendation)}
     except PipelineError as exc:
