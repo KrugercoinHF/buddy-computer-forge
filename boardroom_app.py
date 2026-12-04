@@ -21,8 +21,9 @@ def now_utc() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# P0 is a hard safety floor for this simulator. Enabling live providers or
-# execution requires a separately reviewed implementation, not an env toggle.
+# Legacy meeting sessions remain deterministic simulation. The separate
+# DarkMatter recommendation path uses an Owner-triggered provider call and
+# never changes this simulation preflight or enables execution.
 LIVE_PROVIDER_ENABLED = False
 EXECUTION_ENABLED = False
 
