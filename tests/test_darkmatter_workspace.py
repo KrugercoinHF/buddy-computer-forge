@@ -72,7 +72,7 @@ def test_integration_adapter_uses_read_only_endpoints(monkeypatch):
     monkeypatch.setattr(workspace, "_get_json", fake_get)
     body = TestClient(workspace.app).get("/api/integrations").json()
     assert body["buddyeco"]["knowledge_records"] == 1
-    assert body["buddyeco"]["pending_review"] == 1
+    assert body["buddyeco"]["pending_review"] is None
     assert body["buddyeco"]["agents"] == 12
     assert body["buddyeco"]["audit_events"] == 1
     assert body["boardroom"]["agents"] == 100
