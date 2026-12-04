@@ -107,9 +107,10 @@ class BuddyEcoClient:
         identity = self._request("GET", "/v1/auth/me")
         role = str(identity.get("role", "")).lower()
         email = str(identity.get("email", ""))
-        if role != "agent" or not email:
-            raise PipelineError("BUDDY_ECO_AGENT_TOKEN must identify a dedicated BuddyEco agent user.")
-        return {"email": email, "role": role}
+        profile_id = str(identity.get("agent_profile_id") or "")
+        if role != "agent" or not email or not profile_id:
+            raise PipelineError("BUDDY_ECO_AGENT_TOKEN must identify a dedicated agent user bound to a registry profile.")
+        return {"email": email, "role": role, "agent_profile_id": profile_id}
 
     def approved_agent(self, agent_id: str) -> dict[str, str]:
         registry = self._request("GET", "/v1/agents")
@@ -325,7 +326,9 @@ def create_research_approval(client: BuddyEcoClient, *, task_id: str, agent_id: 
     clean_queries = [query.strip() for query in queries]
     if any(not query or len(query) > 400 for query in clean_queries):
         raise PipelineError("Each research query must contain 1–400 characters.")
-    client.identity()
+    identity = client.identity()
+    if identity["agent_profile_id"] != agent_id:
+        raise PipelineError("Configured BuddyEco agent identity is not bound to the requested profile.")
     profile = client.approved_agent(agent_id)
     resource = research_resource(task_id=task_id, agent_id=agent_id, queries=clean_queries)
     approval_id = client.request_approval(
@@ -367,8 +370,11 @@ def execute_research(client: BuddyEcoClient, provider: BraveSearchProvider, *,
 
 def create_knowledge_approval(client: BuddyEcoClient, *, task_id: str, term: str,
                               evidence: list[ResearchEvidence], confidence: float) -> dict[str, str]:
-    client.identity()
-    for profile_id in sorted({item.agent_profile_id for item in evidence}):
+    identity = client.identity()
+    profile_ids = {item.agent_profile_id for item in evidence}
+    if profile_ids != {identity["agent_profile_id"]}:
+        raise PipelineError("Evidence attribution does not match the configured agent identity.")
+    for profile_id in sorted(profile_ids):
         client.approved_agent(profile_id)
     if len(evidence) < 2 or len({item.source_uri for item in evidence}) < 2:
         raise PipelineError("Knowledge ingestion requires at least two independent sources.")
