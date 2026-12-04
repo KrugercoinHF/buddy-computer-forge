@@ -92,3 +92,106 @@ def test_minutes_are_sha256_verifiable_and_p0_gate_passes(client):
     assert verified.status_code == 200
     assert verified.json()["valid"] is True
     assert verified.json()["sha256"] == meeting["minutes_sha256"]
+
+
+def _darkmatter_payload():
+    from datetime import datetime, timezone
+    rows = []
+    for index in range(2):
+        source = {
+            "source_uri": f"https://research.example/source-{index}",
+            "source_title": f"Research source {index}",
+            "excerpt": f"Distinct captured research excerpt {index}.",
+        }
+        rows.append({
+            "evidence_id": f"brave-evidence-{index}",
+            **source,
+            "source_hash": boardroom_app.canonical_sha256(source),
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "agent_profile_id": "research-agent-01",
+            "confidence": 0.7,
+        })
+    return {
+        "task_id": "darkmatter-live-task-001",
+        "knowledge_record_id": "knowledge-record-001",
+        "agent_profile_id": "research-agent-01",
+        "term": "candidate cross-domain discovery",
+        "confidence": 0.65,
+        "evidence": rows,
+        "specialist_synthesis": "Candidate synthesis with citations to brave-evidence-0 and brave-evidence-1.",
+    }
+
+
+def test_darkmatter_ingestion_requires_separate_service_token(client, monkeypatch):
+    monkeypatch.setenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "x" * 40)
+    payload = _darkmatter_payload()
+    assert client.post("/api/recommendations", json=payload).status_code == 401
+    response = client.post(
+        "/api/recommendations", json=payload,
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+    assert response.status_code == 201
+    item = response.json()["recommendation"]
+    assert item["status"] == "pending_boardroom_review"
+    assert item["execution"] == "not_executed"
+    assert item["provider_deliberation"] is None
+    assert len(item["evidence"]) == 2
+
+
+def test_darkmatter_ingestion_checks_provenance_and_task_idempotency(client, monkeypatch):
+    monkeypatch.setenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "x" * 40)
+    headers = {"Authorization": "Bearer " + "x" * 40}
+    payload = _darkmatter_payload()
+    created = client.post("/api/recommendations", json=payload, headers=headers)
+    assert created.status_code == 201
+    duplicate = client.post("/api/recommendations", json=payload, headers=headers)
+    assert duplicate.status_code == 200
+    assert duplicate.json()["duplicate"] is True
+    changed = _darkmatter_payload()
+    changed["term"] = "different discovery"
+    conflict = client.post("/api/recommendations", json=changed, headers=headers)
+    assert conflict.status_code == 409
+    invalid = _darkmatter_payload()
+    invalid["evidence"][0]["source_hash"] = "0" * 64
+    rejected = client.post("/api/recommendations", json=invalid, headers=headers)
+    assert rejected.status_code == 422
+
+
+def test_live_boardroom_deliberation_is_owner_gated_and_never_executes(client, monkeypatch):
+    monkeypatch.setenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "x" * 40)
+    payload = _darkmatter_payload()
+    created = client.post(
+        "/api/recommendations", json=payload,
+        headers={"Authorization": "Bearer " + "x" * 40},
+    ).json()["recommendation"]
+    monkeypatch.setattr(boardroom_app, "provider_deliberate", lambda system, user: {
+        "provider": "test-provider", "model": "test-model",
+        "content": "Live provider response cites brave-evidence-0 and brave-evidence-1.",
+        "usage": {"prompt_tokens": 300, "completion_tokens": 100},
+        "tool_calls_disabled": True,
+    })
+    endpoint = f"/api/recommendations/{created['id']}/deliberate"
+    assert client.post(endpoint).status_code == 401
+    response = client.post(endpoint, headers={"Authorization": "Bearer test-owner-token"})
+    assert response.status_code == 200
+    item = response.json()["recommendation"]
+    assert item["status"] == "awaiting_owner_decision"
+    assert item["provider_deliberation"]["model"] == "test-model"
+    assert len(item["provider_deliberation"]["sha256"]) == 64
+    assert item["execution"] == "not_executed"
+    assert client.post(endpoint, headers={"Authorization": "Bearer test-owner-token"}).status_code == 409
+    decision_endpoint = f"/api/recommendations/{created['id']}/decision"
+    assert client.post(decision_endpoint, json={"decision": "approve"}).status_code == 401
+    decision = client.post(
+        decision_endpoint, json={"decision": "approve", "note": "Owner review completed."},
+        headers={"Authorization": "Bearer test-owner-token"},
+    )
+    assert decision.status_code == 200
+    assert decision.json()["recommendation"]["status"] == "owner_approved"
+    assert decision.json()["recommendation"]["execution"] == "not_executed"
+
+
+def test_recommendations_dashboard_is_separate_from_simulation(client):
+    response = client.get("/recommendations")
+    assert response.status_code == 200
+    assert "No simulated contributions" in response.text
