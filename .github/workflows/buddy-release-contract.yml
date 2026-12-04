@@ -24,4 +24,4 @@ jobs:
       - name: Validate repository-specific Buddy policy
         env:
           BUDDY_POLICY_REPOSITORY: "KrugercoinHF/buddy-computer-forge"
-        run: python3 -m py_compile scripts/validate_buddy_release_policy.py scripts/resolve_buddy_release_evidence.py && python3 scripts/validate_buddy_release_policy.py
+        run: python3 -m py_compile scripts/validate_buddy_release_policy.py scripts/resolve_buddy_release_evidence.py tests/test_buddy_evidence_resolver.py && python3 -m unittest discover -s tests -p 'test_buddy_evidence_resolver.py' -v && python3 scripts/validate_buddy_release_policy.py
