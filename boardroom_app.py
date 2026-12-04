@@ -285,7 +285,7 @@ def recommendations_dashboard() -> str:
 
 
 @app.get("/api/recommendations")
-def list_darkmatter_recommendations() -> dict[str, Any]:
+def list_darkmatter_recommendations(_: None = Depends(require_owner)) -> dict[str, Any]:
     with connect() as conn:
         rows = conn.execute(
             "SELECT payload FROM darkmatter_recommendations ORDER BY created_at DESC LIMIT 100"
@@ -351,8 +351,27 @@ def ingest_darkmatter_recommendation(
 
 
 @app.get("/api/recommendations/{recommendation_id}")
-def get_darkmatter_recommendation(recommendation_id: str) -> dict[str, Any]:
+def get_darkmatter_recommendation(recommendation_id: str, _: None = Depends(require_owner)) -> dict[str, Any]:
     return load_recommendation(recommendation_id)
+
+
+@app.get("/api/recommendations/{recommendation_id}/audit")
+def list_darkmatter_recommendation_audit(
+    recommendation_id: str,
+    _: None = Depends(require_owner),
+) -> dict[str, Any]:
+    load_recommendation(recommendation_id)
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT event_type,actor,details,created_at FROM darkmatter_recommendation_audit "
+            "WHERE recommendation_id=? ORDER BY created_at ASC",
+            (recommendation_id,),
+        ).fetchall()
+    return {"recommendation_id": recommendation_id, "events": [
+        {"event_type": row["event_type"], "actor": row["actor"],
+         "details": json.loads(row["details"]), "created_at": row["created_at"]}
+        for row in rows
+    ]}
 
 
 @app.post("/api/recommendations/{recommendation_id}/deliberate")
