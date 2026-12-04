@@ -163,6 +163,7 @@ def health() -> dict[str, Any]:
         "external_research_enabled": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
         "agent_execution_enabled": False,
         "research_execution_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip() and os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
+        "knowledge_writes_enabled": False,
         "knowledge_write_adapter_configured": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
         "owner_approval_required": True,
     }
