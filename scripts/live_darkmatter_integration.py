@@ -27,6 +27,7 @@ from buddy.intelligence_pipeline import (
     create_research_approval,
     execute_research,
     persist_discovery,
+    synthesize_evidence,
 )
 
 MAX_EVIDENCE = 15
