@@ -143,8 +143,19 @@ class BuddyEcoClient:
             "task_id": task_id,
             "approval_id": approval_id,
             "term": term,
-            "evidence_ids": [item.evidence_id for item in evidence],
-            "source_uris": [item.source_uri for item in evidence],
+            "evidence": [
+                {
+                    "evidence_id": item.evidence_id,
+                    "source_uri": item.source_uri,
+                    "source_title": item.source_title,
+                    "excerpt": item.excerpt,
+                    "source_hash": item.source_hash,
+                    "captured_at": item.captured_at,
+                    "agent_profile_id": item.agent_profile_id,
+                    "confidence": item.confidence,
+                }
+                for item in evidence
+            ],
             "confidence": confidence,
         }
         return self._request(
