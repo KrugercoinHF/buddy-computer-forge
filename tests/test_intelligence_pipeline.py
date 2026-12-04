@@ -118,7 +118,8 @@ def test_persist_requires_second_approval_and_keeps_source_metadata():
 
 def test_boardroom_payload_is_evidence_backed_and_unverified():
     payload = boardroom_recommendation_payload(
-        task_id="task-6", term="Warrenvale", evidence=evidence_set(), confidence=0.8
+        task_id="task-6", term="Warrenvale", evidence=evidence_set(), confidence=0.8,
+        knowledge_record_id="knowledge-6"
     )
     assert payload["decision_required"] == "FOUNDER_OWNER_REVIEW"
     assert payload["trust_state"] == "UNVERIFIED"
