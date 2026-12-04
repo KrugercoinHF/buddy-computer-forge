@@ -86,3 +86,41 @@ Only after that API exists should a Git-backed queue or event dispatcher invoke 
 ## Release safety
 
 This workflow file is added to the existing DarkMatter feature branch and remains subject to PR review. It cannot be used until the PR is reconciled into the default branch and the staging environment is configured. No staging secrets are created by this change. No real integration has been run by adding the workflow. A green workflow syntax/CI check is not live-service evidence.
+
+
+## Queue/dispatcher design review — mandatory before implementation
+
+The Git-backed queue/dispatcher/worker chain is **not implemented in this PR**. The following review findings are accepted as release-blocking design requirements for its future implementation; they are not represented as fixes already deployed.
+
+1. **Upstream branch filter:** if `workflow_run.branches` is used, it filters the branch of the upstream workflow run, not the branch checked out by the job. The Producer is a `workflow_dispatch` run on the default/release branch, so use the actual upstream branch (for example `main`) or omit the filter. Checking out `work-queue` does not change this filter.
+2. **Claim-before-dispatch ordering:** append the claim event, commit/push it, verify the durable queue state, and only then dispatch the worker. Never dispatch while the queue still records the task as pending.
+3. **Concurrent queue writers:** all queue writers must use one shared bounded push/rebase retry helper and verify the resulting remote state. A failed push after a side effect must not be silently treated as success. Queue operations also need idempotency and task-scoped claim/lease semantics; Git rebase alone is not a transaction or a complete concurrency-control design.
+4. **Empty queue path:** every post-claim commit, dispatch, and failure-handling step must be guarded by the explicit claim output. An empty queue is a successful no-op, not a failed empty commit.
+5. **Environment gates:** do not put every stage behind one environment and assume approvals are deduplicated. Separate queue mutation from credential-releasing execution (for example `staging-write` and `staging-execute`) and minimize approval prompts. The current phase-based acceptance workflow is a different design: each manually dispatched phase is a separate workflow run and its `staging` environment gate is evaluated for that run. It does not implement the four-job queue chain described in the earlier proposal.
+6. **Failure evidence:** intermediate uploads must not mask the provider/worker failure. Write a structured `failure.json` from an `if: always()` step and use warning behavior for intermediate artifact upload when no output exists. Reserve strict missing-file failure for the final acceptance bundle, which must report `BLOCKED` when prerequisites or required evidence are absent.
+
+### Additional hardening requirements
+
+- Correct the workflow-chain explanation: Producer → Dispatcher is one `workflow_run` hop when the Worker is started with `workflow_dispatch`. An independently triggered Acceptance workflow can add a hop; do not incorrectly describe the proposed chain as three `workflow_run` levels.
+- Check GitHub attestation eligibility for this repository visibility/plan before adding `actions/attest-build-provenance`. If unavailable, produce a detached signature over a deterministic SHA-256 manifest and retain the verification instructions. Attestation/signature verification must be tied to the exact workflow run and evidence bundle.
+- Acceptance must run its failure-evidence path even when research fails (for example `if: always()` with prerequisite inspection). Missing prerequisites yield `BLOCKED`, never `CLEAR` or a missing manifest.
+- Prefer the built-in `GITHUB_TOKEN` for `workflow_dispatch` where repository permissions and workflow policy allow it; use a PAT only when an observed permission limitation requires one, and document its scope/rotation.
+- Validate every task ID before it enters a filename, command argument, or commit message, using a strict allowlist such as `^[a-z0-9][a-z0-9-]{2,63}$`.
+- Producer enqueue must be idempotent: reject or return the existing active task when the same task ID is already pending or claimed. Enforce this atomically, not only with a read-then-append check vulnerable to races.
+- Add a Boardroom health preflight before expensive research. A failed health check must produce a named blocker and a `BLOCKED` evidence manifest without consuming research budget.
+
+## Milestone exit criteria — all mandatory
+
+The live BuddyEco-to-Forge/Boardroom milestone remains **BLOCKED** until every item below is proven by the final acceptance bundle:
+
+1. The durable queue contains separate `pending`, `claimed`, and `completed` events for the same task ID, each with a distinct UTC timestamp and attributable actor/run identity.
+2. The acceptance manifest contains every required artifact and non-null service-returned record IDs; artifact presence alone is insufficient.
+3. `owner-readback.json` is obtained with the separate Owner credential, and its identity/authorization evidence is recorded without exposing the token.
+4. `boardroom-audit.json` contains the actual publication audit event and timestamp, demonstrably later than the Knowledge Ingestion approval event.
+5. The evidence bundle's provenance is independently verified against the exact workflow run ID, using GitHub attestation where eligible or a detached signature over the SHA-256 manifest otherwise. The verification result and verifier identity/time must be retained.
+
+A CI pass, simulated response, locally assembled manifest, or workflow dispatch is not live integration evidence. Any missing artifact, missing record ID, failed preflight, identity mismatch, hash mismatch, or unverified provenance produces `BLOCKED`; there is no fallback to `CLEAR`.
+
+## Current workflow status clarification
+
+The present phase workflow still uses one `staging` environment for each separately dispatched phase. The proposed `staging-write` / `staging-execute` split applies to the future multi-workflow queue chain and has not yet been configured. The current manifest builder's `PASS` means only its present set of collected artifacts passed its checks; it is not the final milestone acceptance status defined above. The final integrated acceptance implementation must emit `BLOCKED` until all five exit criteria and the Boardroom preflight are satisfied.
