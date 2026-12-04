@@ -43,10 +43,17 @@ if evidence.get("maximum_age_hours") != 24:
 if evidence.get("candidate_sha_required") is not True:
     fail("evidence must be bound to the exact candidate SHA")
 checks = evidence.get("required_checks")
-if not isinstance(checks, list) or "Buddy release contract" not in checks:
-    fail("required_checks must include the Buddy release contract check")
-if not all(isinstance(item, str) and item.strip() for item in checks):
-    fail("required_checks must contain non-empty strings")
+apps = evidence.get("check_apps")
+groups = evidence.get("check_groups")
+if not isinstance(checks, list) or not checks or not all(isinstance(item, str) and item.strip() for item in checks):
+    fail("required_checks must contain non-empty exact GitHub check names")
+if not isinstance(apps, dict) or set(apps) != set(checks) or not all(isinstance(v, str) and v.strip() for v in apps.values()):
+    fail("check_apps must pin one GitHub App slug for every required check")
+if not isinstance(groups, list) or not groups:
+    fail("check_groups must group the required checks")
+flattened = [name for group in groups if isinstance(group, list) for name in group]
+if sorted(flattened) != sorted(checks) or len(flattened) != len(set(flattened)):
+    fail("check_groups must cover every required check exactly once")
 
 permissions = data["permissions"]
 if permissions.get("github_token") != "read-only":
