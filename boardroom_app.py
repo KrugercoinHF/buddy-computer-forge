@@ -405,6 +405,11 @@ def deliberate_darkmatter_recommendation(
         "candidate_confidence": item["confidence"], "specialist_synthesis": item["specialist_synthesis"],
         "evidence": evidence,
     }, ensure_ascii=False, sort_keys=True)
+    if len(user_prompt) > 20_000:
+        raise HTTPException(
+            status_code=413,
+            detail="Evidence package exceeds the live Boardroom 20,000-character input budget; no provider request was sent.",
+        )
     try:
         provider_result = provider_deliberate(system_prompt, user_prompt)
     except (ProviderError, ValueError) as exc:
