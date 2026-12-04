@@ -37,7 +37,7 @@ engine = DarkMatterEngine(min_sources=2)
 class EvidenceInput(BaseModel):
     evidence_id: str = Field(min_length=1, max_length=160)
     text: str = Field(min_length=1, max_length=12000)
-    source_uri: str = Field(min_length=8, max_length=2048)
+    source_uri: str = Field(min_length=8, max_length=2048, pattern=r"^https://")
     confidence: float = Field(default=0.7, ge=0.0, le=1.0)
 
 
