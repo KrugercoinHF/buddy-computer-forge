@@ -79,3 +79,24 @@ def test_integration_adapter_uses_read_only_endpoints(monkeypatch):
     assert body["boardroom"]["provider_mode"] == "simulation_only"
     assert all(path.startswith("/api/") or path.startswith("/v1/") for _, path, _ in calls)
     assert all(method not in {"POST", "PUT", "PATCH", "DELETE"} for method in [])
+
+
+def test_research_routes_require_control_token(monkeypatch):
+    monkeypatch.delenv("BUDDY_DARKMATTER_CONTROL_TOKEN", raising=False)
+    client = TestClient(workspace.app)
+    result = client.post("/api/research/plan", json={
+        "task_id": "task-1",
+        "agent_profile_id": "research-agent-01",
+        "queries": ["bounded research query"],
+    })
+    assert result.status_code == 503
+
+
+def test_research_status_exposes_limits_without_claiming_live_verification(monkeypatch):
+    monkeypatch.setenv("BUDDY_ECO_AGENT_TOKEN", "agent-token")
+    monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "search-token")
+    body = TestClient(workspace.app).get("/api/research/status").json()
+    assert body["limits"]["queries_per_task"] == 3
+    assert body["limits"]["results_per_query"] == 5
+    assert body["limits"]["automatic_retries"] == 0
+    assert body["live_provider_verified"] is False
