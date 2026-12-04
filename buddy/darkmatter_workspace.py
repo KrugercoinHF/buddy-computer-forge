@@ -1,10 +1,11 @@
-"""Standalone Dark Matter Core workspace with read-only BuddyEco/Boardroom adapters.
+"""Dark Matter Core workspace with read-only status snapshots and governed research routes.
 
 Run on loopback only:
     uvicorn buddy.darkmatter_workspace:app --host 127.0.0.1 --port 8762
 
-All external integrations are GET-only in v1. Knowledge ingestion, approval
-decisions, provider inference and agent execution are deliberately not exposed.
+Research and Knowledge Core writes require a local control token plus distinct
+BuddyEco Owner approvals. No route can approve a request or execute arbitrary
+agent, shell, computer-control, deployment or repository actions.
 """
 from __future__ import annotations
 
@@ -162,9 +163,21 @@ def health() -> dict[str, Any]:
         "discovery_mode": "local_candidate_analysis",
         "external_research_enabled": bool(os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
         "agent_execution_enabled": False,
-        "research_execution_enabled": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip() and os.getenv("BRAVE_SEARCH_API_KEY", "").strip()),
-        "knowledge_writes_enabled": False,
-        "knowledge_write_adapter_configured": bool(os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()),
+        "research_execution_enabled": bool(
+            os.getenv("BUDDY_ECO_API_URL", "").strip()
+            and os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()
+            and os.getenv("BRAVE_SEARCH_API_KEY", "").strip()
+            and len(os.getenv("BUDDY_DARKMATTER_CONTROL_TOKEN", "").strip()) >= 32
+        ),
+        "knowledge_writes_enabled": bool(
+            os.getenv("BUDDY_ECO_API_URL", "").strip()
+            and os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()
+            and len(os.getenv("BUDDY_DARKMATTER_CONTROL_TOKEN", "").strip()) >= 32
+        ),
+        "knowledge_write_adapter_configured": bool(
+            os.getenv("BUDDY_ECO_API_URL", "").strip()
+            and os.getenv("BUDDY_ECO_AGENT_TOKEN", "").strip()
+        ),
         "owner_approval_required": True,
     }
 
@@ -172,7 +185,7 @@ def health() -> dict[str, Any]:
 @app.get("/api/integrations")
 def integrations() -> dict[str, Any]:
     notes = [
-        "BuddyEco and Boardroom adapters are read-only.",
+        "Integration status snapshots are read-only; governed research and ingestion routes use dedicated BuddyEco agent credentials.",
         "Research execution is available only after a one-time Owner approval and requires a dedicated BuddyEco agent identity.",
         "Knowledge ingestion requires a second Owner approval; Boardroom publishing requires an explicitly configured HTTPS endpoint.",
     ]
