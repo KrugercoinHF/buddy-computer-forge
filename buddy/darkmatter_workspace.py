@@ -75,12 +75,15 @@ def _get_json(base: str, path: str, token: str = "") -> dict[str, Any] | list[An
 def _count(payload: dict[str, Any] | list[Any], *keys: str) -> int | None:
     if isinstance(payload, list):
         return len(payload)
+    # Prefer an explicit server-side total over a possibly paginated page length.
+    for key in keys:
+        value = payload.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
     for key in keys:
         value = payload.get(key)
         if isinstance(value, list):
             return len(value)
-        if isinstance(value, int):
-            return value
     return None
 
 
