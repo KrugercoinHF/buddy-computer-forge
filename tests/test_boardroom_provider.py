@@ -20,3 +20,13 @@ def test_prompt_limit_requires_optin():
         try: deliberate("s","u"*20001)
         except ProviderError as e: assert "limit" in str(e)
         else: assert False
+
+
+def test_remote_provider_requires_https():
+    with patch.dict(os.environ, {"BOARDROOM_PROVIDER_BASE_URL":"http://provider.example/v1"}):
+        try:
+            capabilities()
+        except ValueError as exc:
+            assert "HTTPS" in str(exc)
+        else:
+            assert False
