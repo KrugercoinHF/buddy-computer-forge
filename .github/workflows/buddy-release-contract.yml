@@ -1,0 +1,27 @@
+name: Buddy Release Contract
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddy-release-contract-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-contract:
+    name: Buddy release contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate repository-specific Buddy policy
+        env:
+          BUDDY_POLICY_REPOSITORY: "KrugercoinHF/buddy-computer-forge"
+        run: python3 scripts/validate_buddy_release_policy.py
