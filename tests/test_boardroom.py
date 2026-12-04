@@ -226,3 +226,35 @@ def test_live_boardroom_provider_remains_disabled_without_explicit_opt_in(client
     assert unchanged.status_code == 200
     assert unchanged.json()["provider_deliberation"] is None
     assert unchanged.json()["status"] == "pending_boardroom_review"
+
+
+def test_oversized_boardroom_evidence_is_rejected_before_provider_call(client, monkeypatch):
+    monkeypatch.setenv("BOARDROOM_DARKMATTER_INGESTION_TOKEN", "x" * 40)
+    payload = _darkmatter_payload()
+    for index in range(3):
+        source = {
+            "source_uri": f"https://research.example/large-{index}",
+            "source_title": f"Large source {index}",
+            "excerpt": "evidence " * 900,
+        }
+        payload["evidence"].append({
+            "evidence_id": f"large-evidence-{index}",
+            **source,
+            "source_hash": boardroom_app.canonical_sha256(source),
+            "captured_at": payload["evidence"][0]["captured_at"],
+            "agent_profile_id": "research-agent-01",
+            "confidence": 0.6,
+        })
+    created = client.post(
+        "/api/recommendations", json=payload,
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+    assert created.status_code == 201
+    calls = []
+    monkeypatch.setattr(boardroom_app, "provider_deliberate", lambda *args: calls.append(args))
+    response = client.post(
+        f"/api/recommendations/{created.json()['recommendation']['id']}/deliberate",
+        headers={"Authorization": "Bearer test-owner-token"},
+    )
+    assert response.status_code == 413
+    assert calls == []
