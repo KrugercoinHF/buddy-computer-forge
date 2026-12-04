@@ -194,7 +194,11 @@ def command_verify(args: argparse.Namespace) -> None:
         "live_integration_result": "PASS" if all(checks.values()) else "FAIL",
         "decision_boundary": "Record remains PENDING_REVIEW; only the Owner may approve or reject it.",
     }
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    write_json(args.output, {
+        **result,
+        "owner_identity": identity,
+        "knowledge_core_record": record,
+    })
     if not all(checks.values()):
         raise PipelineError("One or more live read-back assertions failed.")
 
@@ -272,9 +276,11 @@ def command_verify_boardroom(args: argparse.Namespace) -> None:
         "audit_event_count": len(events),
         "checks": checks,
         "live_boardroom_ingestion_result": "PASS" if all(checks.values()) else "FAIL",
+        "recommendation": record,
+        "audit": audit,
         "next_owner_action": "Inspect evidence, then explicitly invoke live deliberation in the Boardroom UI. No provider call has yet been made.",
     }
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    write_json(args.output, result)
     if not all(checks.values()):
         raise PipelineError("One or more live Boardroom read-back assertions failed.")
 
