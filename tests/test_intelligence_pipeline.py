@@ -2,10 +2,10 @@ import json
 import pytest
 
 from buddy.intelligence_pipeline import (
-    BraveSearchProvider, PipelineError, ResearchEvidence,
+    BraveSearchProvider, OpenAIResponsesSpecialist, PipelineError, ResearchEvidence,
     boardroom_recommendation_payload, create_knowledge_approval,
     create_research_approval, execute_research, knowledge_resource,
-    persist_discovery,
+    persist_discovery, configured_specialist_model,
 )
 
 
@@ -154,3 +154,45 @@ def test_provider_rejects_result_limit_above_policy():
     provider = BraveSearchProvider("private-test-token")
     with pytest.raises(PipelineError, match="per-query limit"):
         provider.search("query", count=20)
+
+def test_openai_specialist_uses_stateless_bounded_responses_request():
+    class Raw:
+        def read(self, limit, decode_content=True):
+            return json.dumps({
+                "id": "resp-123",
+                "model": "test-model",
+                "output": [{
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": "Evidence-linked analysis [evidence-1]."}],
+                }],
+                "usage": {"input_tokens": 400, "output_tokens": 120},
+            }).encode()
+    class Response:
+        status_code = 200
+        raw = Raw()
+    class Session:
+        def post(self, url, **kwargs):
+            self.url = url
+            self.kwargs = kwargs
+            return Response()
+    session = Session()
+    agent = OpenAIResponsesSpecialist("test-api-key", "configured-model", session=session)
+    result = agent.synthesize(specialist_role="Research Analyst", task_id="task-7", evidence=evidence_set())
+    assert result["text"] == "Evidence-linked analysis [evidence-1]."
+    assert result["storage"] == "disabled"
+    assert result["output_tokens"] == 120
+    assert session.url == "https://api.openai.com/v1/responses"
+    assert session.kwargs["json"]["store"] is False
+    assert session.kwargs["json"]["max_output_tokens"] == 900
+    assert session.kwargs["timeout"] == (3.0, 15.0)
+    assert session.kwargs["allow_redirects"] is False
+    assert "test-api-key" in session.kwargs["headers"]["Authorization"]
+
+
+def test_specialist_configuration_requires_key_and_model_pair(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("BUDDY_RESEARCH_SPECIALIST_MODEL", raising=False)
+    assert configured_specialist_model() == ""
+    monkeypatch.setenv("OPENAI_API_KEY", "configured-key")
+    with pytest.raises(PipelineError, match="both"):
+        configured_specialist_model()
