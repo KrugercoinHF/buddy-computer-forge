@@ -22,25 +22,11 @@ Set these in the local process environment (never commit credentials):
 
 The adapter checks BuddyEco agent registry, Knowledge Core records, Knowledge Core audit history and approvals, plus Boardroom health and agent directory. It never returns credentials. BuddyEco audit history requires the BuddyEco Knowledge Audit API branch to be present. The Knowledge Core and audit APIs are currently branch-level integrations, not production endpoints.
 
-## Capability boundary in v1.0
+## Capability boundary
 
-- Local deterministic candidate analysis is active.
-- BuddyEco and Boardroom connections are read-only.
-- BuddyEco's `GET /v1/knowledge/search` remains approved-only; evidence remains UNVERIFIED even after owner approval.
-- No external research fetch, provider inference, agent task dispatch, knowledge ingestion, approval decision, shell/computer execution, merge or deployment is enabled by this workspace.
-- Boardroom provider mode is reported as returned by its service. A simulated Boardroom must not be described as live model reasoning.
-- The dashboard's counts are sourced from API responses; missing/unreachable APIs are shown as not connected rather than replaced with sample metrics.
+The dashboard's original local discovery workspace is read-only. The follow-on pipeline adds narrowly scoped research and Knowledge Core write routes, each protected by a local control token and BuddyEco Owner approval. It does not enable general-purpose agent execution, shell/computer control, repository mutation, deployment or arbitrary external actions.
 
-## Next integration gates
-
-1. Confirm BuddyEco Knowledge Core PR #29 and audit-history PR #31 are independently reviewed and merged/available in a controlled test environment.
-2. Add a separately reviewed write adapter for candidate submission and a second Buddy Knowledge Core Owner decision; retain idempotency and audit evidence.
-3. Connect actual research providers and task dispatch only after provider credentials, budgets, data handling, timeout/retry rules and an approved agent runtime are verified.
-4. Bind Boardroom recommendations to immutable evidence references and Owner decisions.
-5. Run Forge and BuddyEco API integration tests against the same test database/service, then obtain independent security review.
-
-A recommendation, provider capability or agent registration is not execution authority. Founder/Owner approval remains final.
-
+The Boardroom simulator remains simulation-only. Its deterministic sample contributions are not live model reasoning. A separate live recommendation sink is not connected until the Boardroom service publishes and confirms a reviewed write contract.
 
 ## Governed intelligence-to-decision pipeline (follow-on)
 
@@ -57,7 +43,8 @@ The follow-on implementation adds a bounded Brave Search adapter and gated orche
 - `BUDDY_DARKMATTER_CONTROL_TOKEN`: random local control token, at least 32 characters. Send as `X-Buddy-Control-Token` to the research routes.
 - `BUDDY_ECO_API_URL`: HTTPS BuddyEco API base URL (loopback HTTP is permitted only for local development).
 - `BUDDY_ECO_AGENT_TOKEN`: short-lived bearer token for a dedicated BuddyEco user whose database role is `agent`; never use the Founder/Owner token here.
-- `BRAVE_SEARCH_API_KEY`: Brave Search API key. The key is held server-side and is never returned to the dashboard.\n- `OPENAI_API_KEY` and `BUDDY_RESEARCH_SPECIALIST_MODEL`: optional pair enabling one specialist synthesis call per approved research task. The model is explicit configuration; there is no hard-coded model default.
+- `BRAVE_SEARCH_API_KEY`: Brave Search API key. The key is held server-side and is never returned to the dashboard.
+- `OPENAI_API_KEY` and `BUDDY_RESEARCH_SPECIALIST_MODEL`: optional pair enabling one specialist synthesis call per approved research task. The model is explicit configuration; there is no hard-coded model default.
 - `BUDDY_BOARDROOM_RECOMMENDATION_URL` and `BUDDY_BOARDROOM_RECOMMENDATION_TOKEN`: optional explicit Boardroom endpoint and service credential. This is disabled until the canonical Boardroom write contract is confirmed.
 
 ### Research budget and provenance
