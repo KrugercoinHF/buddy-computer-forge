@@ -216,6 +216,52 @@ class BraveSearchProvider:
         return results
 
 
+class BoardroomRecommendationClient:
+    """Optional adapter for a separately configured Boardroom recommendation endpoint.
+
+    The endpoint URL is explicit configuration because the repository does not
+    yet publish a canonical Boardroom write-route contract. No route is guessed.
+    """
+
+    def __init__(self, endpoint_url: str, token: str, *, session: requests.Session | None = None):
+        self.endpoint_url = _https_url("BUDDY_BOARDROOM_RECOMMENDATION_URL", endpoint_url)
+        if not token.strip():
+            raise PipelineError("BUDDY_BOARDROOM_RECOMMENDATION_TOKEN is not configured.")
+        self.token = token.strip()
+        self.session = session or requests.Session()
+
+    def publish(self, recommendation: dict[str, Any]) -> dict[str, Any]:
+        body = _canonical(recommendation).encode("utf-8")
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise PipelineError("Boardroom recommendation exceeds the payload size limit.")
+        try:
+            response = self.session.post(
+                self.endpoint_url, data=body,
+                headers={
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.token}",
+                },
+                timeout=TIMEOUT, verify=True, allow_redirects=False,
+                stream=True,
+            )
+            if 300 <= response.status_code < 400:
+                raise PipelineError("Boardroom redirect refused.")
+            if response.status_code >= 400:
+                raise PipelineError(f"Boardroom returned HTTP {response.status_code}.")
+            raw = response.raw.read(MAX_RESPONSE_BYTES + 1, decode_content=True)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise PipelineError("Boardroom response exceeded the size limit.")
+            result = json.loads(raw.decode("utf-8")) if raw else {"status": "accepted"}
+            if not isinstance(result, dict):
+                raise PipelineError("Boardroom returned an unexpected response shape.")
+            return result
+        except requests.RequestException as exc:
+            raise PipelineError("Boardroom request failed; credentials were not logged.") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise PipelineError("Boardroom returned invalid JSON.") from exc
+
+
 def research_resource(*, task_id: str, agent_id: str, queries: list[str]) -> str:
     payload = {
         "task_id": task_id,
