@@ -103,6 +103,14 @@ class BuddyEcoClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise PipelineError("BuddyEco returned invalid JSON.") from exc
 
+    def identity(self) -> dict[str, str]:
+        identity = self._request("GET", "/v1/auth/me")
+        role = str(identity.get("role", "")).lower()
+        email = str(identity.get("email", ""))
+        if role != "agent" or not email:
+            raise PipelineError("BUDDY_ECO_AGENT_TOKEN must identify a dedicated BuddyEco agent user.")
+        return {"email": email, "role": role}
+
     def approved_agent(self, agent_id: str) -> dict[str, str]:
         registry = self._request("GET", "/v1/agents")
         rows = registry.get("items")
@@ -317,6 +325,8 @@ def create_research_approval(client: BuddyEcoClient, *, task_id: str, agent_id: 
     clean_queries = [query.strip() for query in queries]
     if any(not query or len(query) > 400 for query in clean_queries):
         raise PipelineError("Each research query must contain 1–400 characters.")
+    client.identity()
+    client.identity()
     profile = client.approved_agent(agent_id)
     resource = research_resource(task_id=task_id, agent_id=agent_id, queries=clean_queries)
     approval_id = client.request_approval(
@@ -357,6 +367,9 @@ def execute_research(client: BuddyEcoClient, provider: BraveSearchProvider, *,
 
 def create_knowledge_approval(client: BuddyEcoClient, *, task_id: str, term: str,
                               evidence: list[ResearchEvidence], confidence: float) -> dict[str, str]:
+    client.identity()
+    for profile_id in sorted({item.agent_profile_id for item in evidence}):
+        client.approved_agent(profile_id)
     if len(evidence) < 2 or len({item.source_uri for item in evidence}) < 2:
         raise PipelineError("Knowledge ingestion requires at least two independent sources.")
     resource = knowledge_resource(task_id=task_id, term=term, evidence=evidence, confidence=confidence)
@@ -373,6 +386,9 @@ def create_knowledge_approval(client: BuddyEcoClient, *, task_id: str, term: str
 
 def persist_discovery(client: BuddyEcoClient, *, task_id: str, approval_id: str, term: str,
                       evidence: list[ResearchEvidence], confidence: float) -> dict[str, Any]:
+    client.identity()
+    for profile_id in sorted({item.agent_profile_id for item in evidence}):
+        client.approved_agent(profile_id)
     if len(evidence) < 2:
         raise PipelineError("At least two independent evidence records are required.")
     resource = knowledge_resource(task_id=task_id, term=term, evidence=evidence, confidence=confidence)
