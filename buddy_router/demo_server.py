@@ -108,13 +108,18 @@ def process_request(payload: Any) -> dict[str, Any]:
         ),
     })
 
-    is_disabled = bool(selected_id in DISABLED) if selected_id else False
+    # The trace must report the router's final policy decision. A disabled
+    # profile only requires approval when the request is otherwise compatible;
+    # an incompatible intent remains denied and must not look approvable.
+    policy_status = {
+        "deny": "blocked",
+        "approval_required": "approval_required",
+        "allow_advisory": "complete",
+    }[decision["policy"]]
     trace.append({
         "step": 5,
         "name": "Safety and permission policy",
-        "status": "approval_required" if is_disabled else (
-            "blocked" if decision["policy"] == "deny" else "complete"
-        ),
+        "status": policy_status,
         "detail": decision["reason"],
     })
     trace.append({
