@@ -53,6 +53,17 @@ class RouterDemoTests(unittest.TestCase):
         self.assertFalse(result["decision"]["execution_enabled"])
         self.assertFalse(result["safety"]["computer_execution_enabled"])
 
+    def test_disabled_profile_with_incompatible_intent_is_denied_in_trace(self):
+        result = process_request({
+            "task": "Plan the next sprint",
+            "intent": "plan_task",
+            "requested_profile": "computer-forge",
+        })
+        self.assertEqual(result["decision"]["policy"], "deny")
+        self.assertEqual(result["trace"][4]["status"], "blocked")
+        self.assertEqual(result["trace"][5]["status"], "deny")
+        self.assertFalse(result["decision"]["execution_enabled"])
+
     def test_invalid_task_is_rejected(self):
         with self.assertRaises(ValueError):
             process_request({"task": " ", "intent": "plan_task"})
