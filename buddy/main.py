@@ -523,7 +523,11 @@ def submit_task_result(
     )
     if changed != 1:
         raise HTTPException(status_code=409, detail="task result lost its active lease")
-    add_audit("task_completed" if status == "completed" else "task_failed",\n              f"task {task_id} finished with status {status}", node_id=node["id"], task_id=task_id)
+    add_audit(
+        "task_completed" if status == "completed" else "task_failed",
+        f"task {task_id} finished with status {status}",
+        node_id=node["id"], task_id=task_id,
+    )
     return {"ok": True, "task_id": task_id, "exit_code": exit_code, "status": status}
 
 
