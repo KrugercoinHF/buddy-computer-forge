@@ -68,7 +68,7 @@ def build_proposal(signal: Signal, *, price: float, quote_budget: float,
                    max_notional: float, stop_fraction: float = 0.02) -> Proposal:
     if signal.action != "BUY":
         raise ValueError("Only BUY signals can create v1 paper proposals")
-    if min(price, quote_budget, max_notional, stop_fraction) <= 0:
+    if min(price, quote_budget, max_notional, stop_fraction) <= 0 or stop_fraction >= 1:
         raise ValueError("All sizing and price inputs must be positive")
     notional = min(quote_budget, max_notional)
     quantity = notional / price
@@ -105,6 +105,8 @@ class ApprovalGateway:
 
     def consume(self, proposal: Proposal, token: str) -> None:
         expected = self._approved.pop(token, None)
+        if datetime.now(timezone.utc) >= datetime.fromisoformat(proposal.expires_at):
+            raise PermissionError("Proposal expired")
         if not expected or not secrets.compare_digest(expected, self.fingerprint(proposal)):
             raise PermissionError("Missing, reused, or mismatched approval")
 
@@ -118,6 +120,8 @@ class PaperBroker:
 
     def execute(self, proposal: Proposal, token: str, gateway: ApprovalGateway,
                 *, starting_quote_balance: float, fee_rate: float = 0.001) -> dict:
+        if starting_quote_balance < 0 or fee_rate < 0:
+            raise ValueError("Balance and fee rate cannot be negative")
         gateway.consume(proposal, token)
         if proposal.side != "BUY" or proposal.status != "PENDING":
             raise ValueError("Unsupported paper order")
