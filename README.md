@@ -11,74 +11,100 @@ Buddy Computer Forge is the local control plane for a bounded compute fabric. It
 - Mission planning with ordered tasks
 - Approval-gated container execution semantics
 - Bounded workspace reads for local worker execution
-- Minimal dashboard for overview and task insight
+- Dashboards for Forge operations, BuddyView and Buddy Trading Bot
 
 ## Local quick start
 
-```bash
+~~~bash
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e '.[test]'
 export BUDDY_OWNER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-uvicorn buddy.main:app --host 127.0.0.1 --port 8741
-```
+uvicorn buddy.ui_app:app --host 127.0.0.1 --port 8741
+~~~
 
 Open:
 
 - http://127.0.0.1:8741/
+- http://127.0.0.1:8741/buddyview
+- http://127.0.0.1:8741/trading
 - http://127.0.0.1:8741/docs
+
+The full UI application is **buddy.ui_app:app**. Running **buddy.main:app** directly serves the base Forge API and does not mount the optional dashboard routers.
+
+## Buddy Trading Bot dashboard
+
+The Trading Bot dashboard at **/trading** uses read-only Binance Spot public market data from **https://data-api.binance.vision**. It requests 24-hour Spot ticker statistics, exchange server time and closed Spot klines for BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT and XRPUSDT. No Binance API key or private-account connection is used.
+
+All account balances, holdings and fills shown by this module are virtual and persisted in a local SQLite paper ledger. The default paper starting balance is 1,000 USDT. It is not a Binance wallet balance and does not represent funds owned by the operator.
+
+The dashboard requires the existing Forge owner bearer token. Paste it into the dashboard's session field; the page holds it in memory only and does not write it to local or session storage. State-changing routes retain the existing owner authentication boundary.
+
+Optional local configuration:
+
+~~~bash
+export BUDDY_TRADING_DB_PATH="./data/buddy_trading.db"
+export BUDDY_PAPER_STARTING_USDT="1000"
+export BUDDY_PAPER_MAX_NOTIONAL_USDT="100"
+~~~
+
+Restart the service after changing these values. The starting balance seeds a new paper account only; it does not reset an existing account.
+
+**Execution boundary:** PAPER_ONLY. Proposal creation, owner approval and paper execution are separate actions. Approval does not execute a proposal. Paper execution requires a second exact owner confirmation. The kill switch blocks new proposals and paper fills. There is no exchange order adapter, Futures, leverage, withdrawal, custody, or private Binance account interface.
 
 ## Owner-issued worker enrollment
 
 1. Create a one-time enrollment invitation as the owner:
 
-```bash
+~~~bash
 curl -X POST http://127.0.0.1:8741/api/nodes/enrollments \
   -H "Authorization: Bearer $BUDDY_OWNER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"node_id":"worker-01","name":"Workshop PC","ttl_minutes":15}'
-```
+~~~
 
-2. Copy the returned `enrollment_code` to the worker machine.
+2. Copy the returned enrollment_code to the worker machine.
 
 3. Redeem it once on the worker:
 
-```bash
+~~~bash
 export BUDDY_SERVER='http://127.0.0.1:8741'
 python -m worker.agent --enroll --enrollment-code 'ONE_TIME_CODE'
-```
+~~~
 
-The worker saves its node ID and node token to `.buddy-node.json` with restrictive file permissions. The enrollment code cannot be reused.
+The worker saves its node ID and node token to .buddy-node.json with restrictive file permissions. The enrollment code cannot be reused.
 
 4. Start the worker:
 
-```bash
+~~~bash
 python -m worker.agent --workspace ./workspace
-```
+~~~
 
 ## Node administration
 
 Rotate a worker token:
 
-```bash
+~~~bash
 curl -X POST http://127.0.0.1:8741/api/nodes/worker-01/rotate-token \
   -H "Authorization: Bearer $BUDDY_OWNER_TOKEN"
-```
+~~~
 
 Revoke a worker:
 
-```bash
+~~~bash
 curl -X POST http://127.0.0.1:8741/api/nodes/worker-01/revoke \
   -H "Authorization: Bearer $BUDDY_OWNER_TOKEN"
-```
+~~~
 
 Revoked workers cannot heartbeat, claim tasks, renew leases, or submit results.
 
 ## Tests
 
-```bash
+~~~bash
 pytest
-```
+~~~
+
+The Trading Bot API tests use a stubbed Binance response for deterministic tests. The production market-data client does not synthesize or substitute market prices when the Binance endpoint fails; the dashboard shows a degraded/error state instead.
 
 ## Security notes
 
@@ -89,6 +115,7 @@ pytest
 - Enrollment codes are single-use and expire automatically.
 - Container execution is disabled by default.
 - Worker file reads are confined to the workspace root.
+- Never commit the local Trading Bot SQLite database or WAL files.
 
 ## DarkMatter intelligence core
 
