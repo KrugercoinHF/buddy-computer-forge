@@ -184,3 +184,13 @@ def test_api_rejects_unlisted_symbols_and_extra_fields(monkeypatch, tmp_path):
         json={"symbol": "BTCUSDT", "quote_budget": 10, "live": True},
     )
     assert extra.status_code == 422
+
+def test_forge_root_links_to_trading_dashboard(monkeypatch, tmp_path):
+    monkeypatch.setenv("BUDDY_OWNER_TOKEN", "test-owner-token")
+    monkeypatch.setenv("BUDDY_DB_PATH", str(tmp_path / "forge.sqlite3"))
+    monkeypatch.setenv("BUDDY_TRADING_DB_PATH", str(tmp_path / "paper.sqlite3"))
+    with TestClient(app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert 'href="/trading"' in response.text
+    assert "Open Buddy Trading Bot" in response.text
