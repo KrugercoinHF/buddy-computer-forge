@@ -137,5 +137,5 @@ class PaperBroker:
         }
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
         with self.audit_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(fill, sort_keys=True) + "\\n")
+            handle.write(json.dumps(fill, sort_keys=True) + "\n")
         return fill
