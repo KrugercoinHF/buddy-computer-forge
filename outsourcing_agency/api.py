@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from buddy.db import execute, fetch_one, fetch_all, init_db
 from .orchestrator import orchestrate_intake
 from .service import IntakeError
+from .qoder_cloud import QoderSettings
 
 router = APIRouter(tags=["outsourcing-agency"])
 
@@ -178,3 +179,9 @@ def record_workflow_result(workflow_id: str, request: WorkflowResultRequest) -> 
         ),
     )
     return {"workflow_id": workflow_id, "result": result, "execution_enabled": False}
+
+
+@router.get("/qoder/status")
+def qoder_connection_status() -> dict:
+    """Return safe Qoder readiness metadata; never attempts a provider call."""
+    return QoderSettings.from_env().readiness()
