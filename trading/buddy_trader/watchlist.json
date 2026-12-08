@@ -1,6 +1,6 @@
 {
-  "exchange": "Binance USD-M Futures",
-  "market_type": "USDT-M perpetual market data",
+  "exchange": "Binance Spot",
+  "market_type": "SPOT",
   "execution_mode": "PAPER_ONLY",
   "live_trading_enabled": false,
   "quote_asset": "USDT",
@@ -20,14 +20,14 @@
   ],
   "indicators": [
     "EMA_9_21",
-    "24H_VOLUME",
-    "BID_ASK_SPREAD",
-    "OPEN_INTEREST",
-    "FUNDING_RATE"
+    "24H_PRICE_CHANGE",
+    "24H_BASE_VOLUME",
+    "24H_QUOTE_VOLUME"
   ],
   "notes": [
-    "Monitoring only; no live orders.",
-    "Do not enable leverage or place orders from this configuration.",
-    "Validate symbol status and contract rules from Binance exchange information before polling."
+    "Public Spot market data only through data-api.binance.vision; no API key is required.",
+    "Paper proposals and fills are local simulations and never submit exchange orders.",
+    "Futures, leverage, margin, withdrawals, and custody are disabled.",
+    "Signals must use only candles confirmed closed against Binance server time."
   ]
 }

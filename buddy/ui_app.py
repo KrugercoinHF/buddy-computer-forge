@@ -2,6 +2,10 @@
 from .main import app
 from .nodes_ui import router
 from .buddyview import router as buddyview_router
+from trading.buddy_trader.api import api_router as trading_api_router
+from trading.buddy_trader.api import dashboard_router as trading_dashboard_router
 
 app.include_router(router)
 app.include_router(buddyview_router)
+app.include_router(trading_api_router)
+app.include_router(trading_dashboard_router)

@@ -1,14 +1,17 @@
 # Buddy Trading Bot v1 status
 
-- [x] Isolated implementation branch created.
-- [x] Paper-only signal, sizing, approval and simulated-fill foundation added.
-- [x] Single-use approval bound to proposal contents.
-- [x] Explicit live-trading exclusion documented.
-- [x] GitHub Python CI passed on head `04a5a53e18e49c7b117933b851f3b137503e90d5` (run #113).
-- [ ] Independent security review.
-- [ ] Add persistent portfolio ledger and deterministic replay/backtesting.
-- [ ] Connect scheduled market-data polling through an approved Buddy service.
-- [ ] Add ZAR reporting and quote-asset conversion with sourced rates.
-- [ ] Design a separate live-execution proposal; keep disabled pending reviewed credentials and explicit authorization.
+- [x] Isolated paper-only signal, sizing, approval and simulated-fill foundation.
+- [x] Closed-candle EMA 9/21 engine.
+- [x] Binance Spot public-data adapter for ticker, server time and klines.
+- [x] Owner-authenticated FastAPI routes mounted through buddy.ui_app:app.
+- [x] Persistent SQLite paper balances, positions, proposals, fills and audit history.
+- [x] Separate owner approval and paper execution actions.
+- [x] Emergency paper-trading stop and resume confirmation.
+- [x] Dashboard labels live Binance market data separately from virtual paper-account data.
+- [ ] CI verification on the dashboard integration branch.
+- [ ] Local runtime verification against port 8741 and live Binance endpoints.
+- [ ] Screenshot capture from the local dashboard.
+- [ ] Independent security review before considering any broader execution scope.
+- [ ] Deterministic backtesting/replay and optional ZAR reporting.
 
-No live orders have been placed. No funds have been accessed or moved.
+No live orders have been implemented or placed. No Binance account was accessed and no funds were accessed or moved.
