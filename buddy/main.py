@@ -476,7 +476,8 @@ def retry_task(task_id: str, _: None = Depends(require_owner_token)) -> dict[str
     task = fetch_one("SELECT * FROM tasks WHERE id = ?", (task_id,))
     if not task:
         raise HTTPException(status_code=404, detail="task not found")
-    execute("UPDATE tasks SET status = 'queued', claimed_by = NULL, lease_until = NULL, stderr = NULL, stdout = NULL, exit_code = NULL WHERE id = ?", (task_id,))
+    execute("UPDATE tasks SET status = 'queued', claimed_by = NULL, lease_until = NULL, stderr = NULL, stdout = NULL, exit_code = NULL, attempts = 0 WHERE id = ?", (task_id,))
+    add_audit("task_retried", f"task {task_id} returned to queue by owner", task_id=task_id)
     return {"ok": True, "status": "queued"}
 
 
