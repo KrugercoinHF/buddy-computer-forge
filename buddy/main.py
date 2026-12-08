@@ -395,7 +395,7 @@ def claim_task(
         connection.execute("BEGIN IMMEDIATE")
         locked_node = connection.execute("SELECT * FROM nodes WHERE id = ?", (node["id"],)).fetchone()
         if locked_node is None or locked_node["revoked"] or not verify_hash(
-            node.get("node_token") if isinstance(node, dict) else (x_buddy_node_token or payload.get("node_token")),
+            (x_buddy_node_token or payload.get("node_token")),
             locked_node["token_hash"],
         ):
             connection.rollback()
@@ -523,7 +523,7 @@ def submit_task_result(
     )
     if changed != 1:
         raise HTTPException(status_code=409, detail="task result lost its active lease")
-    add_audit("task_completed", f"task {task_id} finished", node_id=node["id"], task_id=task_id)
+    add_audit("task_completed" if status == "completed" else "task_failed",\n              f"task {task_id} finished with status {status}", node_id=node["id"], task_id=task_id)
     return {"ok": True, "task_id": task_id, "exit_code": exit_code, "status": status}
 
 
