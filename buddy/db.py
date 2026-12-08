@@ -42,7 +42,8 @@ def init_db() -> None:
       id TEXT PRIMARY KEY, mission_id TEXT, task_type TEXT NOT NULL,
       payload TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL,
       approved INTEGER, submitted_code TEXT DEFAULT '', claimed_by TEXT,
-      lease_until TEXT, target_node_id TEXT, attempts INTEGER NOT NULL DEFAULT 0,\n      max_attempts INTEGER NOT NULL DEFAULT 3, stdout TEXT, stderr TEXT, exit_code INTEGER,
+      lease_until TEXT, target_node_id TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+      max_attempts INTEGER NOT NULL DEFAULT 3, stdout TEXT, stderr TEXT, exit_code INTEGER,
       FOREIGN KEY(mission_id) REFERENCES missions(id)
     );
     CREATE TABLE IF NOT EXISTS approvals (
