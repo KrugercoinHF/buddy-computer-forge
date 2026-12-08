@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081526">
+<title>Buddy Agency · Outsourcing Command</title>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#10243a;--panel2:#0b1b2e;--line:#294663;--text:#eef6ff;--muted:#9db2ca;--blue:#60a5fa;--cyan:#67e8f9;--mint:#6ee7b7;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#173b5b,transparent 34%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:14px max(16px,calc((100% - 1160px)/2));background:#07111eee;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px}.mark{height:38px;width:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#2563eb,#22d3ee);color:#07111e;font-weight:950;font-size:20px}.eyebrow{font-size:10px;letter-spacing:.17em;font-weight:850;color:var(--cyan)}h1{font-size:16px;margin:0}.state{font-size:10px;color:var(--mint);border:1px solid #28604e;padding:5px 9px;border-radius:99px}
+main{max-width:1160px;margin:auto;padding:27px 16px 34px;display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.wide{grid-column:1/-1}.hero h2{font-size:clamp(30px,4.7vw,48px);letter-spacing:-.04em;line-height:1.04;margin:9px 0}.hero h2 span{color:var(--cyan)}.lead{max-width:760px;color:var(--muted);font-size:15px}.panel{min-width:0;background:linear-gradient(145deg,#142a43,#0d1d30);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 14px 38px #0002}.panel h3{font-size:15px;margin:0 0 12px}.sub{font-size:11px;color:var(--muted);margin:-5px 0 13px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.stat{background:#091829;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:21px}.stat small{font-size:10px;color:var(--muted)}
+label{display:block;font-size:11px;color:var(--muted);margin:11px 0 5px}input,select,textarea{width:100%;background:#081526;border:1px solid #36536f;border-radius:9px;padding:10px;color:var(--text);font:inherit}textarea{min-height:78px;resize:vertical}button{background:linear-gradient(120deg,#2563eb,#0891b2);border:0;border-radius:9px;color:white;padding:10px 14px;font-weight:800;cursor:pointer}button.secondary{background:#1c3550;border:1px solid #3e5c79}button:disabled{opacity:.5;cursor:wait}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.service{border:1px solid var(--line);background:#0a192b;border-radius:12px;padding:11px}.service b{font-size:12px;display:block}.service p{font-size:10px;color:var(--muted);margin:4px 0 0}.service small{display:block;color:var(--cyan);font-size:10px;margin-top:7px}
+.result{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.result-card{background:#0a192b;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.result-card h4{margin:0 0 7px;font-size:12px}.result-card p,.result-card li{color:var(--muted);font-size:11px}.result-card ul,.result-card ol{padding-left:18px;margin:7px 0}.tag{font-size:10px;border:1px solid #315b74;color:var(--cyan);border-radius:99px;padding:3px 7px;display:inline-block;margin:2px 3px 3px 0}.warning{border-color:#765d2d;background:#211e17}.warning h4{color:var(--amber)}.danger{border-color:#7a3443}.empty{color:var(--muted);font-size:12px}.permissions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.foot{max-width:1160px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:10px}.hidden{display:none}
+@media(max-width:780px){main{grid-template-columns:1fr;padding:15px 10px}.wide{grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}.catalog{grid-template-columns:1fr 1fr}.result{grid-template-columns:1fr}.permissions{grid-template-columns:1fr}header{padding:11px 10px}.grid2{grid-template-columns:1fr}}
+@media(max-width:430px){.catalog{grid-template-columns:1fr}.state{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">B</div><div><div class="eyebrow">BUDDY AGENCY · CLIENT SERVICES</div><h1>OUTSOURCING COMMAND</h1></div></div><div class="state">● ADVISORY DEMO · EXECUTION OFF</div></header>
+<main>
+<section class="hero wide">
+ <div class="eyebrow">ONE BRIEF → THE RIGHT SPECIALISTS → REVIEWED DELIVERY</div>
+ <h2>Outsource the process.<br><span>Keep control of the outcome.</span></h2>
+ <p class="lead">Buddy Agency maps business processes, recommends specialist agents and human reviewers, and prepares a governed delivery plan. Start with payroll, finance, support, IT, research, admin or software operations.</p>
+</section>
+<section class="panel wide">
+ <div class="stats">
+  <div class="stat"><b id="serviceCount">—</b><small>OUTSOURCING SERVICE LINES</small></div>
+  <div class="stat"><b id="intakeCount">0</b><small>DEMO INTAKES THIS SESSION</small></div>
+  <div class="stat"><b>R1–R2</b><small>ADVISORY RISK BAND</small></div>
+  <div class="stat"><b style="color:var(--mint)">OFF</b><small>LIVE EXECUTION</small></div>
+ </div>
+</section>
+<section class="panel">
+ <h3>01 · Tell Buddy what needs outsourcing</h3>
+ <p class="sub">No contact information or employee records are collected. Use a high-level process description only.</p>
+ <form id="intakeForm">
+  <div class="grid2">
+   <div><label for="company">Company or project name</label><input id="company" maxlength="120" placeholder="e.g. Example Company"></div>
+   <div><label for="country">Headquarters / operating country *</label><input id="country" maxlength="80" required value="South Africa"></div>
+  </div>
+  <label for="service">Service line *</label><select id="service" required></select>
+  <label for="process">What process should Buddy take off your team's plate? *</label><textarea id="process" maxlength="800" required placeholder="Describe the current process, hand-offs and bottlenecks. Do not include personal data, salaries, bank details or credentials."></textarea>
+  <label for="outcome">What would a successful result look like? *</label><textarea id="outcome" maxlength="500" required placeholder="e.g. Fewer manual checks, faster turnaround and a clear exception queue."></textarea>
+  <div class="grid2">
+   <div><label for="teamSize">Company / team size *</label><select id="teamSize" required><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-200">51–200</option><option value="201-500">201–500</option><option value="500+">500+</option></select></div>
+   <div><label for="dataClass">Data classification *</label><select id="dataClass" required><option value="public">Public</option><option value="internal">Internal</option><option value="confidential">Confidential</option><option value="restricted">Restricted / regulated</option></select></div>
+  </div>
+  <label for="systems">Systems used (names only, no passwords or keys)</label><input id="systems" maxlength="300" placeholder="e.g. Xero, Sage, Shopify, Zendesk, Microsoft 365">
+  <div class="actions"><button id="submitBtn" type="submit">Generate outsourcing plan →</button><button class="secondary" type="button" id="sampleBtn">Load payroll sample</button></div>
+  <p id="formStatus" class="empty" role="status">Planning engine ready when the service catalogue loads.</p>
+ </form>
+</section>
+<section class="panel">
+ <h3>02 · Service catalogue</h3><p class="sub">Specialist service lines are proposed capabilities, not a claim that every connector is live.</p>
+ <div id="catalog" class="catalog"><p class="empty">Loading catalogue…</p></div>
+</section>
+<section class="panel wide hidden" id="planPanel">
+ <h3>03 · Buddy's recommended delivery plan</h3>
+ <p class="sub" id="planSummary"></p>
+ <div id="planResult" class="result"></div>
+</section>
+<section class="panel wide">
+ <h3>04 · Agent permission desk</h3>
+ <p class="sub">Test a role/action pair. The server checks role scope and risk. Every result keeps execution disabled.</p>
+ <div class="permissions">
+  <div><label for="agentRole">Agent role</label><select id="agentRole"><option value="coordinator">Coordinator</option><option value="analyst">Analyst</option><option value="service_specialist">Service specialist</option><option value="quality_reviewer">Quality reviewer</option><option value="operations_agent">Operations agent</option><option value="computer_agent">Computer agent</option></select></div>
+  <div><label for="agentAction">Requested action</label><select id="agentAction">
+   <option value="recommend_plan">Recommend a plan</option><option value="read_anonymised_sample">Read anonymised sample</option><option value="prepare_reconciliation_draft">Prepare reconciliation draft</option><option value="review_draft">Review a draft</option><option value="send_external_message">Send an external message</option><option value="modify_business_record">Modify a business record</option><option value="control_computer">Control a computer</option><option value="submit_payroll">Submit payroll</option><option value="make_payment">Make a payment</option><option value="file_statutory_return">File a statutory return</option><option value="deploy_release">Deploy a release</option><option value="unknown_action">Unknown action</option>
+  </select></div>
+ </div>
+ <label for="resourceScope">Resource scope *</label><input id="resourceScope" value="demo:read-only-process-metadata" maxlength="160">
+ <div class="actions"><button id="checkPermission">Check permission</button></div>
+ <div id="permissionResult" class="empty" aria-live="polite">No permission check submitted.</div>
+</section>
+</main>
+<div class="foot">LOCAL LOOPBACK DEMO · RULES-BASED RECOMMENDATIONS · NO LIVE MODEL PROVIDERS · NO PERSONAL / PAYROLL DATA INGESTION · NO EXTERNAL ACTIONS OR COMPUTER EXECUTION</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let intakeCount=0;
+async function api(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.detail||data.error||"Request failed");return data}
+function renderCatalog(services){$("serviceCount").textContent=services.length;$("service").innerHTML=services.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");$("catalog").innerHTML=services.map(s=>'<div class="service"><b>'+esc(s.name)+'</b><p>'+esc(s.description)+'</p><small>Human gate: '+esc(s.human_gate)+'</small></div>').join("")}
+async function loadCatalog(){try{const data=await api("/api/agency/catalog");renderCatalog(data.services);$("formStatus").textContent="Ready · "+data.services.length+" service lines available"}catch(error){$("formStatus").textContent=error.message}}
+function card(title,body,extra=""){return '<div class="result-card '+extra+'"><h4>'+title+'</h4>'+body+'</div>'}
+function renderPlan(d){
+ $("planPanel").classList.remove("hidden");
+ $("planSummary").textContent=d.service_name+" · "+d.country+" · "+d.team_size+" team · "+d.risk_level+" · "+d.intake_id;
+ const opportunities=d.automation_opportunities.map(x=>'<li><b>'+esc(x.name)+'</b><br>'+esc(x.suggestion)+'<br><small>Prerequisite: '+esc(x.prerequisite)+'</small></li>').join("");
+ const roles=d.recommended_team.map(x=>'<li><b>'+esc(x.role)+'</b><br>'+esc(x.responsibility)+'</li>').join("");
+ const models=d.model_plan.candidate_ml_capabilities.map(x=>'<li><b>'+esc(x.capability)+'</b> · '+esc(x.status)+'<br>'+esc(x.purpose)+'</li>').join("");
+ const stages=d.delivery_plan.map(x=>'<li><b>'+esc(x.stage)+'</b><br>'+esc(x.output)+'</li>').join("");
+ const gates=d.human_gates.map(x=>'<li>'+esc(x)+'</li>').join("");
+ $("planResult").innerHTML=
+  card("Automation opportunities","<ul>"+opportunities+"</ul>")+
+  card("Recommended specialist team","<ul>"+roles+"</ul>")+
+  card("ML capability roadmap","<p><span class='tag'>ACTIVE: RULES BASELINE</span><span class='tag'>LIVE ML: OFF</span></p><ul>"+models+"</ul><p>"+esc(d.model_plan.note)+"</p>","warning")+
+  card("Delivery stages","<ol>"+stages+"</ol>")+
+  card("Human approvals and safety gates","<ul>"+gates+"</ul>","warning")+
+  card("Service brief","<p><b>Process:</b> "+esc(d.process_summary)+"</p><p><b>Desired outcome:</b> "+esc(d.desired_outcome)+"</p><p><b>Systems:</b> "+esc(d.systems_declared)+"</p><p><b>Decision basis:</b> "+esc(d.decision_basis)+"</p>");
+}
+$("intakeForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("submitBtn");button.disabled=true;button.textContent="Building plan…";
+ const payload={company:$("company").value,country:$("country").value,service:$("service").value,process:$("process").value,outcome:$("outcome").value,team_size:$("teamSize").value,systems:$("systems").value,data_classification:$("dataClass").value};
+ try{const data=await api("/api/agency/intake",{method:"POST",body:JSON.stringify(payload)});renderPlan(data);$("intakeCount").textContent=++intakeCount;$("formStatus").textContent="Plan generated · owner review required · no work executed"}
+ catch(error){$("formStatus").textContent=error.message}
+ finally{button.disabled=false;button.textContent="Generate outsourcing plan →"}
+});
+$("sampleBtn").addEventListener("click",()=>{$("company").value="Example South African employer";$("service").value="payroll";$("country").value="South Africa";$("process").value="Our team collects monthly inputs, checks changes, reconciles payroll totals to the general ledger and prepares reports. We need fewer manual hand-offs and a reliable exception review."; $("outcome").value="A controlled monthly workflow with clear exceptions, reconciliation drafts and human approval before payroll is finalised."; $("teamSize").value="51-200";$("dataClass").value="confidential";$("systems").value="Example payroll platform, accounting ledger";$("formStatus").textContent="Sample loaded. It contains no real employee or salary information."});
+$("checkPermission").addEventListener("click",async()=>{
+ const button=$("checkPermission");button.disabled=true;button.textContent="Checking…";
+ try{const d=await api("/api/agency/permission-check",{method:"POST",body:JSON.stringify({agent_role:$("agentRole").value,action:$("agentAction").value,resource_scope:$("resourceScope").value})});
+ const cls=d.policy==="allow_advisory"?"":d.policy==="blocked"?"danger":"warning";
+ $("permissionResult").innerHTML=card("Policy: "+esc(d.policy.toUpperCase()),"<p>"+esc(d.reason)+"</p><p><b>Allowed:</b> "+d.allowed+" · <b>Approval required:</b> "+d.approval_required+"</p><p><b>Required approvals:</b> "+esc(d.required_approvals.join(", ")||"None")+"</p><p><b>Execution enabled:</b> false</p>",cls)
+ }catch(error){$("permissionResult").textContent=error.message}
+ finally{button.disabled=false;button.textContent="Check permission"}
+});
+loadCatalog();
+</script>
+</body>
+</html>
