@@ -57,7 +57,7 @@ def create_intake_plan(request: IntakeRequest) -> dict:
     except IntakeError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    workflow_id = str(uuid4())
+    init_db()  # Idempotently ensure the task/audit ledger exists.\n    workflow_id = str(uuid4())
     created_at = _now()
     metadata = _workflow_payload(workflow_id, plan)
     execute(
