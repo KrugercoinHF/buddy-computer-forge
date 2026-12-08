@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from .service import IntakeError, build_service_plan
 
-router = APIRouter(prefix="/api/outsourcing", tags=["outsourcing-agency"])
+router = APIRouter(tags=["outsourcing-agency"])
 
 class IntakeRequest(BaseModel):
     process: str = Field(min_length=1, max_length=2000, description="Describe the business process; do not include personal, payroll, financial-account or credential data.")
