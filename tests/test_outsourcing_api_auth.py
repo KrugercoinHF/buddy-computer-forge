@@ -38,5 +38,8 @@ def test_agency_intake_requires_owner_token_and_returns_advisory_plan(client):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "advisory_plan"
+    assert body["status"] == "workflow_planned"
+    assert body["coordinator"] == "AutoGenius"
+    assert body["workflow_tracking"]["workflow_id"]
+    assert body["permission_policy"]["execution_enabled"] is False
     assert body["permission_policy"]["execution_enabled"] is False
