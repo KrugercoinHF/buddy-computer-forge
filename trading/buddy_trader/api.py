@@ -47,11 +47,11 @@ class ProposalRequest(StrictRequest):
 
 
 class ConfirmationRequest(StrictRequest):
-    confirmation: str = Field(min_length=5, max_length=40)
+    confirmation: str = Field(min_length=5, max_length=40, strict=True)
 
 
 class StopRequest(StrictRequest):
-    halted: bool
+    halted: bool = Field(strict=True)
     confirmation: str = Field(min_length=5, max_length=40)
 
 

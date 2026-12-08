@@ -115,7 +115,7 @@ def test_approval_does_not_execute_and_execution_is_separate_and_idempotent(monk
     bad_execute = client.post(
         f"/api/trading/proposals/{proposal_id}/execute",
         headers=auth(),
-        json={"confirmation": "go"},
+        json={"confirmation": "not it"},
     )
     assert bad_execute.status_code == 403
 
