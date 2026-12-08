@@ -163,8 +163,14 @@ def run(workspace: Path, credential_path: Path) -> None:
         },
     }
     request(session, "POST", f"{server}/api/nodes/heartbeat", json=heartbeat)
+    last_heartbeat = time.monotonic()
 
     while True:
+        if time.monotonic() - last_heartbeat >= 30:
+            heartbeat["telemetry"]["ollama"] = ollama_inventory()
+            request(session, "POST", f"{server}/api/nodes/heartbeat", json=heartbeat)
+            last_heartbeat = time.monotonic()
+
         claim = request(session, "POST", f"{server}/api/tasks/claim", json={})
         if not claim.get("claimed"):
             time.sleep(3)
