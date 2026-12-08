@@ -23,6 +23,8 @@ ALLOWED_TASK_TYPES = {
     "read_workspace_file",
     "write_note",
     "container_python",
+    "ollama_list_models",
+    "ollama_chat",
 }
 
 
@@ -319,10 +321,15 @@ def plan_mission(mission_id: str, payload: dict[str, Any], _: None = Depends(req
         task_type = item.get("type")
         if task_type not in ALLOWED_TASK_TYPES:
             raise HTTPException(status_code=400, detail=f"unsupported task type: {task_type}")
+        target_node_id = item.get("target_node_id")
+        if target_node_id:
+            target_node = fetch_one("SELECT id, revoked FROM nodes WHERE id = ?", (target_node_id,))
+            if target_node is None or target_node["revoked"]:
+                raise HTTPException(status_code=400, detail="target_node_id must identify an enrolled, active node")
         task_id = str(uuid.uuid4())
         execute(
-            "INSERT INTO tasks (id, mission_id, task_type, payload, status, created_at, approved) VALUES (?, ?, ?, ?, 'queued', ?, 1)",
-            (task_id, mission_id, task_type, json.dumps(item.get("payload") or {}), now_utc()),
+            "INSERT INTO tasks (id, mission_id, task_type, payload, status, created_at, approved, target_node_id) VALUES (?, ?, ?, ?, 'queued', ?, 1, ?)",
+            (task_id, mission_id, task_type, json.dumps(item.get("payload") or {}), now_utc(), target_node_id),
         )
         if task_type == "container_python":
             execute("UPDATE tasks SET approved = 0 WHERE id = ?", (task_id,))
@@ -336,10 +343,17 @@ def create_task(payload: dict[str, Any], _: None = Depends(require_owner_token))
     task_type = payload.get("type")
     if task_type not in ALLOWED_TASK_TYPES:
         raise HTTPException(status_code=400, detail=f"unsupported task type: {task_type}")
+    target_node_id = payload.get("target_node_id")
+    if target_node_id is not None:
+        if not isinstance(target_node_id, str) or not target_node_id.strip():
+            raise HTTPException(status_code=400, detail="target_node_id must be a non-empty node ID")
+        target_node = fetch_one("SELECT id, revoked FROM nodes WHERE id = ?", (target_node_id,))
+        if target_node is None or target_node["revoked"]:
+            raise HTTPException(status_code=400, detail="target_node_id must identify an enrolled, active node")
     task_id = str(uuid.uuid4())
     approved = 1 if task_type != "container_python" else 0
     execute(
-        "INSERT INTO tasks (id, mission_id, task_type, payload, status, created_at, approved, submitted_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO tasks (id, mission_id, task_type, payload, status, created_at, approved, submitted_code, target_node_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             task_id,
             payload.get("mission_id"),
@@ -349,11 +363,14 @@ def create_task(payload: dict[str, Any], _: None = Depends(require_owner_token))
             now_utc(),
             approved,
             payload.get("submitted_code") or "",
+            target_node_id,
         ),
     )
+    add_audit("task_created", f"task {task_id} ({task_type}) queued", task_id=task_id)
     if task_type == "container_python":
         add_audit("task_pending_approval", f"task {task_id} awaiting approval", task_id=task_id)
-    return {"id": task_id, "status": "pending_approval" if task_type == "container_python" else "queued"}
+    return {"id": task_id, "status": "pending_approval" if task_type == "container_python" else "queued",
+            "target_node_id": target_node_id}
 
 
 @app.get("/api/tasks")
@@ -369,21 +386,63 @@ def claim_task(
     x_buddy_node_token: str | None = Header(default=None),
 ) -> dict[str, Any]:
     node = authenticate_node(x_buddy_node, x_buddy_node_token, payload)
-    task = fetch_one(
-        "SELECT * FROM tasks WHERE status IN ('queued', 'pending_approval') AND (approved = 1 OR approved IS NULL) ORDER BY created_at ASC LIMIT 1"
-    )
-    if task is None:
-        return {"claimed": False, "reason": "no task available"}
-    if task["task_type"] == "container_python" and task["approved"] != 1:
-        return {"claimed": False, "reason": "container task is pending approval"}
-
+    now = now_utc()
     lease_until = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
-    execute(
-        "UPDATE tasks SET status = 'running', claimed_by = ?, lease_until = ? WHERE id = ?",
-        (node["id"], lease_until, task["id"]),
-    )
-    add_audit("task_claimed", f"task {task['id']} claimed by {node['id']}", node_id=node["id"], task_id=task["id"])
-    return {"claimed": True, "task": dict(task), "lease_until": lease_until}
+
+    # SQLite BEGIN IMMEDIATE serializes claimers before task selection. The
+    # conditional UPDATE is a second guard against duplicate delivery.
+    with get_connection() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        locked_node = connection.execute("SELECT * FROM nodes WHERE id = ?", (node["id"],)).fetchone()
+        if locked_node is None or locked_node["revoked"] or not verify_hash(
+            node.get("node_token") if isinstance(node, dict) else (x_buddy_node_token or payload.get("node_token")),
+            locked_node["token_hash"],
+        ):
+            connection.rollback()
+            raise HTTPException(status_code=401, detail="node credentials are no longer valid")
+
+        connection.execute(
+            """UPDATE tasks
+               SET status = 'failed', claimed_by = NULL, lease_until = NULL,
+                   stderr = 'Worker lease expired after maximum attempts', exit_code = 1
+               WHERE status = 'running' AND lease_until IS NOT NULL
+                 AND lease_until <= ? AND attempts >= max_attempts""",
+            (now,),
+        )
+        task = connection.execute(
+            """SELECT * FROM tasks
+               WHERE (
+                 (status IN ('queued', 'pending_approval') AND (approved = 1 OR approved IS NULL))
+                 OR (status = 'running' AND lease_until IS NOT NULL
+                     AND lease_until <= ? AND attempts < max_attempts)
+               )
+               AND (target_node_id IS NULL OR target_node_id = ?)
+               ORDER BY created_at ASC LIMIT 1""",
+            (now, node["id"]),
+        ).fetchone()
+        if task is None:
+            connection.commit()
+            return {"claimed": False, "reason": "no task available for this node"}
+
+        updated = connection.execute(
+            """UPDATE tasks
+               SET status = 'running', claimed_by = ?, lease_until = ?, attempts = attempts + 1
+               WHERE id = ? AND (
+                 (status IN ('queued', 'pending_approval') AND (approved = 1 OR approved IS NULL))
+                 OR (status = 'running' AND lease_until IS NOT NULL
+                     AND lease_until <= ? AND attempts < max_attempts)
+               )""",
+            (node["id"], lease_until, task["id"], now),
+        )
+        if updated.rowcount != 1:
+            connection.rollback()
+            return {"claimed": False, "reason": "task was claimed by another worker"}
+        claimed = connection.execute("SELECT * FROM tasks WHERE id = ?", (task["id"],)).fetchone()
+        connection.commit()
+
+    add_audit("task_claimed", f"task {claimed['id']} claimed by {node['id']} (attempt {claimed['attempts']})",
+              node_id=node["id"], task_id=claimed["id"])
+    return {"claimed": True, "task": dict(claimed), "lease_until": lease_until}
 
 
 @app.post("/api/tasks/{task_id}/lease")
@@ -397,10 +456,18 @@ def renew_lease(
     task = fetch_one("SELECT * FROM tasks WHERE id = ?", (task_id,))
     if not task:
         raise HTTPException(status_code=404, detail="task not found")
-    if task["claimed_by"] != node["id"]:
-        raise HTTPException(status_code=403, detail="task is not claimed by this node")
+    if task["claimed_by"] != node["id"] or task["status"] != "running":
+        raise HTTPException(status_code=403, detail="task is not actively claimed by this node")
+    now = now_utc()
+    if not task["lease_until"] or task["lease_until"] <= now:
+        raise HTTPException(status_code=409, detail="task lease has expired")
     lease_until = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
-    execute("UPDATE tasks SET lease_until = ? WHERE id = ?", (lease_until, task_id))
+    changed = execute(
+        "UPDATE tasks SET lease_until = ? WHERE id = ? AND status = 'running' AND claimed_by = ? AND lease_until > ?",
+        (lease_until, task_id, node["id"], now),
+    )
+    if changed != 1:
+        raise HTTPException(status_code=409, detail="task lease could not be renewed")
     return {"ok": True, "lease_until": lease_until}
 
 
@@ -433,17 +500,29 @@ def submit_task_result(
     task = fetch_one("SELECT * FROM tasks WHERE id = ?", (task_id,))
     if not task:
         raise HTTPException(status_code=404, detail="task not found")
-    if task["claimed_by"] != node["id"]:
-        raise HTTPException(status_code=403, detail="task is not claimed by this node")
-
+    if task["claimed_by"] != node["id"] or task["status"] != "running":
+        raise HTTPException(status_code=403, detail="task is not actively claimed by this node")
+    if not task["lease_until"] or task["lease_until"] <= now_utc():
+        raise HTTPException(status_code=409, detail="task lease has expired")
     stdout = payload.get("stdout") or ""
     stderr = payload.get("stderr") or ""
-    exit_code = int(payload.get("exit_code", 0))
+    if not isinstance(stdout, str) or not isinstance(stderr, str):
+        raise HTTPException(status_code=400, detail="stdout and stderr must be strings")
+    if len(stdout.encode("utf-8")) > 200_000 or len(stderr.encode("utf-8")) > 20_000:
+        raise HTTPException(status_code=413, detail="task result exceeds size limits")
+    try:
+        exit_code = int(payload.get("exit_code", 0))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="exit_code must be an integer") from exc
     status = "completed" if exit_code == 0 else "failed"
-    execute(
-        "UPDATE tasks SET status = ?, stdout = ?, stderr = ?, exit_code = ?, claimed_by = NULL, lease_until = NULL WHERE id = ?",
-        (status, stdout, stderr, exit_code, task_id),
+    changed = execute(
+        """UPDATE tasks SET status = ?, stdout = ?, stderr = ?, exit_code = ?,
+           claimed_by = NULL, lease_until = NULL
+           WHERE id = ? AND status = 'running' AND claimed_by = ? AND lease_until > ?""",
+        (status, stdout, stderr, exit_code, task_id, node["id"], now_utc()),
     )
+    if changed != 1:
+        raise HTTPException(status_code=409, detail="task result lost its active lease")
     add_audit("task_completed", f"task {task_id} finished", node_id=node["id"], task_id=task_id)
     return {"ok": True, "task_id": task_id, "exit_code": exit_code, "status": status}
 
