@@ -74,7 +74,7 @@ For a model inventory request, submit `ollama_list_models` targeted at the selec
 
 - This is local inference, not an unrestricted autonomous agent. No model output is executed as shell, Python, SQL, or computer commands.
 - The current task payload/result store is SQLite and intended for a single Buddy control-plane instance. It is not yet a replicated multi-controller database.
-- Node telemetry is updated on worker startup in this milestone; continuous heartbeat scheduling and automatic offline-node routing remain follow-up work.
+- Node telemetry is updated at startup and every 30 seconds while the worker is idle. A worker doing a model call does not send a heartbeat during that call; its bounded 180-second Ollama request remains inside the five-minute lease. Automatic offline-node routing remains follow-up work.
 - Model selection is an explicit owner-supplied task field. Automatic capability-aware scheduling across GPU/CPU/RAM, model benchmarks, and model failover remain outstanding.
 - The Qoder adapter is an optional external specialist integration. Buddy's local worker pool must continue functioning without it.
 - Do not expose the control-plane API publicly without TLS, firewalling, strong owner-token storage, and a reviewed deployment configuration.
