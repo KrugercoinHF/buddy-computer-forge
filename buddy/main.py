@@ -128,9 +128,9 @@ def dashboard() -> HTMLResponse:
           <a href="/docs">API documentation</a>
         </nav>
         <style>
-          body { font-family: system-ui, sans-serif; max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; background: #08111e; color: #edf6ff; }
-          nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
-          a { color: #55d8f0; border: 1px solid #345674; border-radius: 8px; padding: .8rem 1rem; text-decoration: none; }
+          body {{ font-family: system-ui, sans-serif; max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; background: #08111e; color: #edf6ff; }}
+          nav {{ display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }}
+          a {{ color: #55d8f0; border: 1px solid #345674; border-radius: 8px; padding: .8rem 1rem; text-decoration: none; }}
         </style>
       </body>
     </html>
