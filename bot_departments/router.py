@@ -40,14 +40,16 @@ def route_task(task: str, department: str | None = None, *, registry: dict[str, 
                  ("finance", ("budget", "finance", "business", "profit", "cost")),
                  ("communications", ("email", "message", "write", "draft", "content"))]
         selected = departments["executive"]
-        reason = "No strong intent match; executive intake" 
+        reason = "No strong intent match; executive intake"
         for dep, words in rules:
             if any(w in text for w in words):
                 selected, reason = departments[dep], f"Matched {dep} intent keywords"
                 break
     if not selected["enabled"]:
         return {"department": selected["id"], "name": selected["name"], "decision": "DENY_DISABLED",
-                "risk_ceiling": selected["risk_ceiling"], "capabilities": [], "reason": "Department disabled; no fallback execution", "advisory_only": True}
+                "risk_ceiling": selected["risk_ceiling"], "capabilities": [], "reason": "Department disabled; no fallback execution",
+                "advisory_only": True, "execution_enabled": False,
+                "approval_required_for_consequential_actions": True}
     return {"department": selected["id"], "name": selected["name"], "decision": "ROUTE_ADVISORY",
             "risk_ceiling": selected["risk_ceiling"], "capabilities": selected["capabilities"],
             "profiles": selected["profiles"], "reason": reason, "advisory_only": True,

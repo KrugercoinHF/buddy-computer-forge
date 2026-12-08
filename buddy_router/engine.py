@@ -30,15 +30,17 @@ def route(request: dict[str, Any]) -> dict[str, Any]:
     if not trace or not intent:
         return asdict(Decision(trace, intent, None, "R3", "deny", "trace_id and intent are required", [], False))
     chosen = request.get("requested_profile")
-    profile = REGISTRY.get(chosen) if chosen else next((p for p in REGISTRY if intent in REGISTRY[p]["intents"]), None)
+    profile = chosen if chosen in REGISTRY else None
+    if chosen is None:
+        profile = next((key for key, value in REGISTRY.items() if intent in value["intents"]), None)
     if not profile:
         return asdict(Decision(trace, intent, None, "R1", "deny", "No registered profile matches this intent", [], False))
     spec = REGISTRY[profile]
     risk = spec["risk"]
-    if profile in DISABLED:
-        return asdict(Decision(trace, intent, profile, risk, "approval_required", "Profile is disabled for execution; approval and a separately reviewed adapter would be required", spec["capabilities"], False))
     if chosen and intent not in spec["intents"]:
         return asdict(Decision(trace, intent, profile, risk, "deny", "Requested profile does not support this intent", [], False))
+    if profile in DISABLED:
+        return asdict(Decision(trace, intent, profile, risk, "approval_required", "Profile is disabled for execution; approval and a separately reviewed adapter would be required", spec["capabilities"], False))
     policy = "allow_advisory" if risk in ("R0", "R1") else "approval_required"
     reason = "Advisory routing only; no execution" if policy == "allow_advisory" else "Consequential operation requires explicit owner approval"
     return asdict(Decision(trace, intent, profile, risk, policy, reason, spec["capabilities"], False))
