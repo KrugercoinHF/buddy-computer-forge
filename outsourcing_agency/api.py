@@ -8,7 +8,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from buddy.db import execute, fetch_one, fetch_all
+from buddy.db import execute, fetch_one, fetch_all, init_db
 from .orchestrator import orchestrate_intake
 from .service import IntakeError
 
