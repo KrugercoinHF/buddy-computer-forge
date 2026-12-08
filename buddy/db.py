@@ -64,6 +64,19 @@ def init_db() -> None:
     """
     with get_connection() as connection:
         connection.executescript(schema)
+        # Idempotent additive migration for existing SQLite installations.
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(tasks)")}
+        for name, declaration in (
+            ("target_node_id", "TEXT"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("max_attempts", "INTEGER NOT NULL DEFAULT 3"),
+        ):
+            if name not in columns:
+                connection.execute(f"ALTER TABLE tasks ADD COLUMN {name} {declaration}")
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tasks_target_status_created "
+            "ON tasks(target_node_id, status, created_at)"
+        )
 
 
 def execute(sql: str, params: Iterable[Any] = ()) -> int:
