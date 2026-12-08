@@ -5,6 +5,7 @@ withdrawal, or private-account functionality.
 """
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 import json
 import math
@@ -113,15 +114,24 @@ class BinanceSpotClient:
                 try:
                     price = _positive_number(ticker.get("lastPrice"), "lastPrice")
                     close_time = int(ticker.get("closeTime"))
+                    price_change_percent = float(ticker["priceChangePercent"])
+                    base_volume = float(ticker["volume"])
+                    quote_volume = float(ticker["quoteVolume"])
+                    high_price = float(ticker["highPrice"])
+                    low_price = float(ticker["lowPrice"])
+                    if not all(math.isfinite(value) for value in (price_change_percent, base_volume, quote_volume, high_price, low_price)):
+                        raise ValueError("ticker contains a non-finite numeric field")
+                    if min(base_volume, quote_volume) < 0 or min(high_price, low_price) <= 0:
+                        raise ValueError("ticker contains an out-of-range numeric field")
                     age = max(0.0, (received_at.timestamp() * 1000 - close_time) / 1000)
                     assets[symbol] = {
                         "symbol": symbol,
                         "last_price": price,
-                        "price_change_percent": float(ticker["priceChangePercent"]),
-                        "base_volume_24h": float(ticker["volume"]),
-                        "quote_volume_24h": float(ticker["quoteVolume"]),
-                        "high_24h": float(ticker["highPrice"]),
-                        "low_24h": float(ticker["lowPrice"]),
+                        "price_change_percent": price_change_percent,
+                        "base_volume_24h": base_volume,
+                        "quote_volume_24h": quote_volume,
+                        "high_24h": high_price,
+                        "low_24h": low_price,
                         "data_timestamp": iso_from_ms(close_time),
                         "received_at": received_at.isoformat(),
                         "age_seconds": round(age, 2),
@@ -211,7 +221,7 @@ class TradingStore:
 
     def _initialize(self) -> None:
         starting_balance = _env_positive("BUDDY_PAPER_STARTING_USDT", DEFAULT_STARTING_BALANCE)
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS paper_account (
@@ -289,13 +299,13 @@ class TradingStore:
         return dict(row)
 
     def control(self) -> dict[str, Any]:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute("SELECT halted,reason,updated_at FROM paper_control WHERE id=1").fetchone()
             return {"halted": bool(row["halted"]), "reason": row["reason"], "updated_at": row["updated_at"]}
 
     def account_overview(self, market_prices: dict[str, float] | None = None) -> dict[str, Any]:
         market_prices = market_prices or {}
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             account = dict(db.execute("SELECT * FROM paper_account WHERE id=1").fetchone())
             positions = [dict(row) for row in db.execute("SELECT * FROM paper_positions ORDER BY symbol")]
             proposals = [self._proposal_dict(row) for row in db.execute(
@@ -365,7 +375,7 @@ class TradingStore:
             "expires_at": proposal.expires_at,
             "status": "PENDING",
         }
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 ctl = db.execute("SELECT halted FROM paper_control WHERE id=1").fetchone()
@@ -395,7 +405,7 @@ class TradingStore:
 
     def approve_proposal(self, proposal_id: str) -> dict[str, Any]:
         now = utc_now()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 row = db.execute("SELECT * FROM paper_proposals WHERE proposal_id=?", (proposal_id,)).fetchone()
@@ -428,7 +438,7 @@ class TradingStore:
 
     def execute_proposal(self, proposal_id: str) -> dict[str, Any]:
         now = utc_now().isoformat()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 ctl = db.execute("SELECT halted FROM paper_control WHERE id=1").fetchone()
@@ -442,6 +452,7 @@ class TradingStore:
                 if utc_now() >= datetime.fromisoformat(row["expires_at"]):
                     db.execute("UPDATE paper_proposals SET status='EXPIRED' WHERE proposal_id=?", (proposal_id,))
                     self._audit(db, "PROPOSAL_EXPIRED", {}, proposal_id)
+                    db.commit()
                     raise PermissionError("Proposal has expired")
                 if db.execute("SELECT 1 FROM paper_fills WHERE proposal_id=?", (proposal_id,)).fetchone():
                     raise PermissionError("Proposal has already been executed")
@@ -496,7 +507,7 @@ class TradingStore:
 
     def set_halted(self, halted: bool, reason: str) -> dict[str, Any]:
         now = utc_now().isoformat()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 db.execute(

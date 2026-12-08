@@ -1,8 +1,7 @@
-import os
-
 from fastapi.testclient import TestClient
 
 from trading.buddy_trader import api
+from buddy.ui_app import app
 
 
 class FakeMarketClient:
@@ -58,7 +57,7 @@ def setup_client(monkeypatch, tmp_path):
     monkeypatch.setenv("BUDDY_PAPER_STARTING_USDT", "1000")
     monkeypatch.setattr(api, "get_market_client", lambda: FakeMarketClient())
     monkeypatch.setattr(api, "get_store", lambda: api.TradingStore())
-    return TestClient(api.dashboard_router and __import__("buddy.ui_app", fromlist=["app"]).app)
+    return TestClient(app)
 
 
 def auth():

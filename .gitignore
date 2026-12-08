@@ -10,3 +10,6 @@ data/buddy_trading.db-wal
 data/*.sqlite
 data/*.sqlite3
 buddy-trading-audit.jsonl
+data/buddy.db
+data/buddy.db-shm
+data/buddy.db-wal
