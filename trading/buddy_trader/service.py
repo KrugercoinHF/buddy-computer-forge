@@ -294,6 +294,31 @@ class TradingStore:
             (event_type, proposal_id, json.dumps(detail, sort_keys=True), utc_now().isoformat()),
         )
 
+    def record_action_outcome(
+        self, event_type: str, *, outcome: str, action: str,
+        proposal_id: str | None = None, reason_code: str | None = None,
+    ) -> None:
+        """Persist a redacted workflow outcome; never pass secrets or raw request bodies."""
+        allowed_events = {
+            "PROPOSAL_REJECTED", "OWNER_APPROVAL_DENIED", "OWNER_APPROVAL_FAILED",
+            "PAPER_EXECUTION_DENIED", "PAPER_EXECUTION_FAILED", "CONTROL_ACTION_DENIED",
+        }
+        if event_type not in allowed_events:
+            raise ValueError("Unsupported workflow audit event")
+        detail = {
+            "action": action[:64], "outcome": outcome[:32],
+            "reason_code": (reason_code or "unspecified")[:64],
+            "execution_mode": "PAPER_ONLY",
+        }
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._audit(db, event_type, detail, proposal_id)
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
     @staticmethod
     def _proposal_dict(row: sqlite3.Row) -> dict[str, Any]:
         return dict(row)
