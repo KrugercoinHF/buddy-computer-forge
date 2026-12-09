@@ -142,6 +142,8 @@ def test_approval_does_not_execute_and_execution_is_separate_and_idempotent(monk
     assert overview["account"]["cash_balance"] < 1000
     assert any(event["event_type"] == "OWNER_APPROVED_PAPER_PROPOSAL" for event in overview["audit"])
     assert any(event["event_type"] == "PAPER_FILL_RECORDED" for event in overview["audit"])
+    assert any(event["event_type"] == "OWNER_APPROVAL_DENIED" for event in overview["audit"])
+    assert any(event["event_type"] == "PAPER_EXECUTION_DENIED" for event in overview["audit"])
 
 
 def test_emergency_stop_blocks_new_proposals_until_owner_resumes(monkeypatch, tmp_path):
