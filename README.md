@@ -120,3 +120,16 @@ The Trading Bot API tests use a stubbed Binance response for deterministic tests
 ## DarkMatter intelligence core
 
 A local, provenance-first discovery engine that surfaces candidate patterns across independent evidence sources for human review. It does not claim findings are verified facts, make external provider calls, or execute actions. See [DarkMatter Core documentation](docs/DARKMATTER_CORE.md) and [safe configuration example](docs/darkmatter.env.example).
+
+
+## DarkMatter Core and AI Boardroom evidence desk
+
+The DarkMatter research workspace remains a separate, loopback-first service. The Boardroom evidence desk is a separate service and does not change the legacy meeting simulator from simulation-only mode.
+
+- Boardroom service: `uvicorn boardroom_app:app --host 127.0.0.1 --port 8750`
+- Configure separate `BOARDROOM_OWNER_TOKEN` and `BOARDROOM_DARKMATTER_INGESTION_TOKEN` secrets. Never reuse the BuddyEco Owner credential as a service credential.
+- Open `/recommendations` to review provenance-bearing DarkMatter recommendations.
+- Live provider deliberation requires explicit `BOARDROOM_LIVE_PROVIDER=true`, a server-side provider key, and an Owner-triggered request.
+- Every recommendation remains unexecuted. An Owner decision is recorded but does not execute a task, merge code, deploy services, publish externally, or spend money.
+
+See `docs/DARKMATTER_BOARDROOM_INTEGRATION.md` for the API contract and acceptance requirements.
