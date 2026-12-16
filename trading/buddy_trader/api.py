@@ -138,11 +138,14 @@ def create_paper_proposal(
             "execution_mode": "PAPER_ONLY",
             "execution_started": False,
         }
-    except HTTPException:
+    except HTTPException as exc:
+        get_store().record_action_outcome("PROPOSAL_REJECTED", action="CREATE_PAPER_PROPOSAL", outcome="rejected", reason_code=f"http_{exc.status_code}")
         raise
     except PermissionError as exc:
+        get_store().record_action_outcome("PROPOSAL_REJECTED", action="CREATE_PAPER_PROPOSAL", outcome="blocked", reason_code="emergency_stop")
         raise HTTPException(status_code=423, detail=str(exc)) from exc
     except (ValueError, KeyError) as exc:
+        get_store().record_action_outcome("PROPOSAL_REJECTED", action="CREATE_PAPER_PROPOSAL", outcome="rejected", reason_code="invalid_proposal_input")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
@@ -153,6 +156,7 @@ def approve_paper_proposal(
     _: None = Depends(require_owner_token),
 ) -> dict:
     if request.confirmation != "APPROVE PAPER TRADE":
+        get_store().record_action_outcome("OWNER_APPROVAL_DENIED", action="APPROVE_PAPER_PROPOSAL", outcome="denied", proposal_id=proposal_id, reason_code="confirmation_mismatch")
         raise HTTPException(status_code=403, detail="Exact confirmation required: APPROVE PAPER TRADE")
     if not proposal_id or len(proposal_id) > 64 or not proposal_id.isalnum():
         raise HTTPException(status_code=400, detail="Invalid proposal ID")
@@ -165,8 +169,10 @@ def approve_paper_proposal(
             "next_step": "A separate owner action is required to execute this paper proposal.",
         }
     except KeyError as exc:
+        get_store().record_action_outcome("OWNER_APPROVAL_FAILED", action="APPROVE_PAPER_PROPOSAL", outcome="failed", proposal_id=proposal_id, reason_code="proposal_not_found")
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
+        get_store().record_action_outcome("OWNER_APPROVAL_FAILED", action="APPROVE_PAPER_PROPOSAL", outcome="blocked", proposal_id=proposal_id, reason_code="state_or_safety_gate")
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
@@ -177,6 +183,7 @@ def execute_paper_proposal(
     _: None = Depends(require_owner_token),
 ) -> dict:
     if request.confirmation != "EXECUTE PAPER TRADE":
+        get_store().record_action_outcome("PAPER_EXECUTION_DENIED", action="EXECUTE_PAPER_PROPOSAL", outcome="denied", proposal_id=proposal_id, reason_code="confirmation_mismatch")
         raise HTTPException(status_code=403, detail="Exact confirmation required: EXECUTE PAPER TRADE")
     if not proposal_id or len(proposal_id) > 64 or not proposal_id.isalnum():
         raise HTTPException(status_code=400, detail="Invalid proposal ID")
@@ -189,10 +196,13 @@ def execute_paper_proposal(
             "exchange_order_sent": False,
         }
     except KeyError as exc:
+        get_store().record_action_outcome("PAPER_EXECUTION_FAILED", action="EXECUTE_PAPER_PROPOSAL", outcome="failed", proposal_id=proposal_id, reason_code="proposal_not_found")
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
+        get_store().record_action_outcome("PAPER_EXECUTION_FAILED", action="EXECUTE_PAPER_PROPOSAL", outcome="blocked", proposal_id=proposal_id, reason_code="state_or_safety_gate")
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
+        get_store().record_action_outcome("PAPER_EXECUTION_FAILED", action="EXECUTE_PAPER_PROPOSAL", outcome="failed", proposal_id=proposal_id, reason_code="paper_balance_or_validation")
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
@@ -203,6 +213,7 @@ def control_paper_trading(
 ) -> dict:
     required = "STOP PAPER TRADING" if request.halted else "RESUME PAPER TRADING"
     if request.confirmation != required:
+        get_store().record_action_outcome("CONTROL_ACTION_DENIED", action="STOP_PAPER_TRADING" if request.halted else "RESUME_PAPER_TRADING", outcome="denied", reason_code="confirmation_mismatch")
         raise HTTPException(status_code=403, detail=f"Exact confirmation required: {required}")
     control = get_store().set_halted(request.halted, "Owner emergency stop" if request.halted else "")
     return {
