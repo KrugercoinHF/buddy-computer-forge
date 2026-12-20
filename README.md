@@ -9,7 +9,7 @@ Buddy Computer Forge is the local control plane for a bounded compute fabric. It
 - Node revocation and token rotation
 - Queued tasks and claim/lease/retry flow
 - Mission planning with ordered tasks
-- Approval-gated container execution semantics
+- Approval-gated container task semantics (no container execution adapter; execution requests fail closed)
 - Bounded workspace reads for local worker execution
 - Dashboards for Forge operations, BuddyView, Buddy Trading Bot and BuddyForge Publishing Studio
 
@@ -116,7 +116,7 @@ The Trading Bot API tests use a stubbed Binance response for deterministic tests
 - Keep the owner token in a secret manager.
 - Worker tokens are stored only as SHA-256 hashes on the server.
 - Enrollment codes are single-use and expire automatically.
-- Container execution is disabled by default.
+- Container execution is not implemented. Keep it disabled; setting `BUDDY_ENABLE_CONTAINERS=1` does not execute code and execution requests fail closed with HTTP 501.
 - Worker file reads are confined to the workspace root.
 - Never commit the local Trading Bot SQLite database or WAL files.
 

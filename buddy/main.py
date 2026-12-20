@@ -159,7 +159,8 @@ def health() -> dict[str, Any]:
             "workspace_reads": True,
             "mission_planning": True,
             "approval_gating": True,
-            "container_execution": ENABLE_CONTAINERS,
+            "container_execution": False,
+            "container_execution_configured": ENABLE_CONTAINERS,
         },
     }
 
@@ -590,7 +591,8 @@ def audit(_: None = Depends(require_owner_token)) -> list[dict[str, Any]]:
 def capabilities(_: None = Depends(require_owner_token)) -> dict[str, Any]:
     return {
         "allowed_tasks": sorted(ALLOWED_TASK_TYPES),
-        "container_execution_enabled": ENABLE_CONTAINERS,
+        "container_execution_enabled": False,
+        "container_execution_configured": ENABLE_CONTAINERS,
         "container_image": CONTAINER_IMAGE,
         "workspace_files": list_workspace_files(),
     }
@@ -639,7 +641,7 @@ def execute_task(payload: dict[str, Any], _: None = Depends(require_owner_token)
     if task_type == "container_python":
         if not ENABLE_CONTAINERS:
             raise HTTPException(status_code=403, detail="container execution is disabled")
-        return {"ok": True, "result": {"mode": "container_python", "image": CONTAINER_IMAGE, "status": "ready"}}
+        raise HTTPException(status_code=501, detail="container execution is not implemented")
     raise HTTPException(status_code=400, detail=f"unsupported task type: {task_type}")
 
 
