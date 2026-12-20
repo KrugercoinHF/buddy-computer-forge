@@ -43,8 +43,13 @@ def test_first_project_returns_private_original_editorial_and_release_lock(monke
 
 
 def test_no_publication_or_store_mutation_routes_exist():
-    routes = {route.path for route in app.routes}
-    assert "/api/publishing/first-project" in routes
-    assert "/api/publishing/publish" not in routes
-    assert "/api/publishing/store" not in routes
-    assert "/api/publishing/send" not in routes
+    # Inspect the published schema rather than app.routes internals so the
+    # check survives FastAPI/Starlette router representation changes.
+    paths = set(app.openapi()["paths"])
+    assert "/api/publishing/first-project" in paths
+    assert "/api/publishing/publish" not in paths
+    assert "/api/publishing/store" not in paths
+    assert "/api/publishing/send" not in paths
+    with TestClient(app) as client:
+        for path in ("/api/publishing/publish", "/api/publishing/store", "/api/publishing/send"):
+            assert client.post(path).status_code == 404

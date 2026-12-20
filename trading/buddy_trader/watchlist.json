@@ -1,0 +1,33 @@
+{
+  "exchange": "Binance Spot",
+  "market_type": "SPOT",
+  "execution_mode": "PAPER_ONLY",
+  "live_trading_enabled": false,
+  "quote_asset": "USDT",
+  "primary_pairs": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "secondary_pairs": [
+    "BNBUSDT",
+    "XRPUSDT"
+  ],
+  "intervals": [
+    "15m",
+    "1h",
+    "4h"
+  ],
+  "indicators": [
+    "EMA_9_21",
+    "24H_PRICE_CHANGE",
+    "24H_BASE_VOLUME",
+    "24H_QUOTE_VOLUME"
+  ],
+  "notes": [
+    "Public Spot market data only through data-api.binance.vision; no API key is required.",
+    "Paper proposals and fills are local simulations and never submit exchange orders.",
+    "Futures, leverage, margin, withdrawals, and custody are disabled.",
+    "Signals must use only candles confirmed closed against Binance server time."
+  ]
+}
