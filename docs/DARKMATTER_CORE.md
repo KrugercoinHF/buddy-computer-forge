@@ -58,4 +58,4 @@ Copy `docs/darkmatter.env.example` into your deployment's secret/configuration m
 
 ## Release gate
 
-This feature is proposed on an isolated branch. It must pass GitHub Actions, receive independent code/security review, and be explicitly approved before merge or production deployment. The existing `main` branch and production service are not changed by this feature branch.
+This module is part of `main` and is verified by GitHub Actions on every change. External provider calls, live-service integrations, and production deployment still require explicit Owner approval and a separate reviewed change; nothing in this module enables them by itself.

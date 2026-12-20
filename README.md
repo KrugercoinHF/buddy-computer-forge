@@ -23,6 +23,8 @@ export BUDDY_OWNER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsa
 uvicorn buddy.ui_app:app --host 127.0.0.1 --port 8741
 ~~~
 
+On Windows (PowerShell) the same steps are wrapped by `./scripts/start.ps1`, and a node worker can be started with `./scripts/start-worker.ps1`.
+
 Open:
 
 - http://127.0.0.1:8741/

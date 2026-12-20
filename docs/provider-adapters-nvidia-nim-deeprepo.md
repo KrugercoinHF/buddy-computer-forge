@@ -2,7 +2,7 @@
 
 ## Scope
 
-This branch adds backend interfaces only. It does not change the UI, worker
+This module adds backend interfaces only. It does not change the UI, worker
 execution, task scheduler, owner authentication, deployment configuration, or
 existing provider behavior.
 
