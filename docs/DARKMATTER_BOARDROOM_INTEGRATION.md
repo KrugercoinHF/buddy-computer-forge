@@ -1,6 +1,6 @@
 # DarkMatter → Buddy AI Boardroom live recommendation contract
 
-This branch adds a separate evidence-backed recommendation path. The existing `/api/meetings` lifecycle remains explicitly simulation-only; its deterministic contributions are not live provider reasoning.
+This service adds a separate evidence-backed recommendation path. The existing `/api/meetings` lifecycle remains explicitly simulation-only; its deterministic contributions are not live provider reasoning.
 
 ## Service credentials
 

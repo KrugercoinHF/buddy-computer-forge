@@ -50,7 +50,7 @@ Do not reuse the Owner token as an agent, provider, queue, or Boardroom ingestio
 
 ## Running the phases
 
-The workflow is not dispatchable until this workflow file is present on the repository default branch. After the draft PR has been reviewed, reconciled, and explicitly authorized for merge, use GitHub Actions → DarkMatter Staging Acceptance → Run workflow.
+The workflow is only dispatchable once this workflow file is present on the repository default branch (`main`). Once the staging environment and its secrets are configured, use GitHub Actions → DarkMatter Staging Acceptance → Run workflow.
 
 Use the same stable `task_id` for every phase. Each run uploads a uniquely named artifact containing its phase output and GitHub run metadata. For every phase after `plan`, supply the previous run ID and exact artifact name shown on the previous run.
 
@@ -72,7 +72,7 @@ The manifest reports `PASS` only when every required artifact and cross-check is
 
 The current BuddyEco PR #43 branch contains a durable BuddyGrokBot worker for Muse handoffs, but its worker claims the oldest eligible Muse task. It does not expose a task-ID-scoped DarkMatter research dispatch contract, and its provider adapter performs bounded chat inference rather than the Brave evidence collection performed by Forge. Dispatching an arbitrary DarkMatter task ID to that worker would risk processing an unrelated Muse task and would falsely label chat output as research evidence.
 
-For that reason, this PR does **not** add the proposed Git-backed queue/dispatcher/worker chain yet. First add and independently test a BuddyEco DarkMatter task model/API with:
+For that reason, this change does **not** add the proposed Git-backed queue/dispatcher/worker chain yet. First add and independently test a BuddyEco DarkMatter task model/API with:
 - explicit task ID and immutable request payload;
 - one-to-one approved agent profile binding;
 - task-scoped atomic claim/lease and idempotency;
@@ -85,12 +85,12 @@ Only after that API exists should a Git-backed queue or event dispatcher invoke 
 
 ## Release safety
 
-This workflow file is added to the existing DarkMatter feature branch and remains subject to PR review. It cannot be used until the PR is reconciled into the default branch and the staging environment is configured. No staging secrets are created by this change. No real integration has been run by adding the workflow. A green workflow syntax/CI check is not live-service evidence.
+This workflow file is part of the repository default branch and cannot be used until the staging environment and its secrets are configured. No staging secrets are created by this change. No real integration has been run by adding the workflow. A green workflow syntax/CI check is not live-service evidence.
 
 
 ## Queue/dispatcher design review — mandatory before implementation
 
-The Git-backed queue/dispatcher/worker chain is **not implemented in this PR**. The following review findings are accepted as release-blocking design requirements for its future implementation; they are not represented as fixes already deployed.
+The Git-backed queue/dispatcher/worker chain is **not implemented in this change**. The following review findings are accepted as release-blocking design requirements for its future implementation; they are not represented as fixes already deployed.
 
 1. **Upstream branch filter:** if `workflow_run.branches` is used, it filters the branch of the upstream workflow run, not the branch checked out by the job. The Producer is a `workflow_dispatch` run on the default/release branch, so use the actual upstream branch (for example `main`) or omit the filter. Checking out `work-queue` does not change this filter.
 2. **Claim-before-dispatch ordering:** append the claim event, commit/push it, verify the durable queue state, and only then dispatch the worker. Never dispatch while the queue still records the task as pending.
