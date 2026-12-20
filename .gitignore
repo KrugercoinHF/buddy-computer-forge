@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+data/buddy_trading.db
+data/buddy_trading.db-shm
+data/buddy_trading.db-wal
+data/*.sqlite
+data/*.sqlite3
+buddy-trading-audit.jsonl
+data/buddy.db
+data/buddy.db-shm
+data/buddy.db-wal

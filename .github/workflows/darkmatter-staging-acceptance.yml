@@ -1,0 +1,240 @@
+name: DarkMatter Staging Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "One explicit live acceptance phase; each phase is a separate Owner-gated run."
+        required: true
+        type: choice
+        options:
+          - plan
+          - execute
+          - ingest-plan
+          - persist
+          - verify
+          - boardroom
+          - verify-boardroom
+      task_id:
+        description: "Stable DarkMatter task ID"
+        required: true
+        type: string
+      agent_profile_id:
+        description: "BuddyEco approved agent profile ID (plan phase)"
+        required: false
+        type: string
+      queries:
+        description: "One to three research queries, separated by newlines (plan phase)"
+        required: false
+        type: string
+      term:
+        description: "Knowledge candidate term (ingest-plan, persist, boardroom)"
+        required: false
+        type: string
+      approval_id:
+        description: "BuddyEco Owner-approved request ID (execute or persist)"
+        required: false
+        type: string
+      record_id:
+        description: "Persisted Knowledge Core record ID (verify or boardroom)"
+        required: false
+        type: string
+      recommendation_id:
+        description: "Persisted Boardroom recommendation ID (verify-boardroom)"
+        required: false
+        type: string
+      previous_run_id:
+        description: "Prior phase workflow run ID containing the required evidence artifact"
+        required: false
+        type: string
+      previous_artifact_name:
+        description: "Exact prior artifact name to download"
+        required: false
+        type: string
+      evidence_run_ids:
+        description: "Newline-separated run IDs for plan, execute, ingestion, persist, read-back and Boardroom phase artifacts (final phase)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 45
+    steps:
+      - name: Checkout trusted workflow revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Forge integration package
+        run: python -m pip install -e .
+
+      - name: Create run evidence directory and metadata
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          Path("evidence/run-metadata.json").write_text(json.dumps({
+              "task_id": os.environ["TASK_ID"],
+              "phase": os.environ["PHASE"],
+              "github_run_id": os.environ["GITHUB_RUN_ID"],
+              "github_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "github_sha": os.environ["GITHUB_SHA"],
+              "created_at": datetime.now(timezone.utc).isoformat(),
+              "result": "IN_PROGRESS"
+          }, indent=2) + "\n")
+          PY
+
+      - name: Download prior phase artifact when required
+        if: ${{ contains(fromJSON('["execute","ingest-plan","persist","boardroom"]'), inputs.phase) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.previous_artifact_name }}
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence/prior
+
+      - name: Run the selected real-service phase
+        env:
+          PHASE: ${{ inputs.phase }}
+          TASK_ID: ${{ inputs.task_id }}
+          AGENT_PROFILE_ID: ${{ inputs.agent_profile_id }}
+          QUERIES: ${{ inputs.queries }}
+          TERM: ${{ inputs.term }}
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          RECORD_ID: ${{ inputs.record_id }}
+          RECOMMENDATION_ID: ${{ inputs.recommendation_id }}
+          BUDDY_ECO_API_URL: ${{ secrets.STAGING_BUDDYECO_URL }}
+          BUDDY_ECO_AGENT_TOKEN: ${{ secrets.STAGING_BUDDYECO_AGENT_TOKEN }}
+          BUDDY_ECO_OWNER_TOKEN: ${{ secrets.STAGING_BUDDYECO_OWNER_TOKEN }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.STAGING_BRAVE_SEARCH_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.STAGING_OPENAI_API_KEY }}
+          BUDDY_BOARDROOM_RECOMMENDATION_URL: ${{ secrets.STAGING_BOARDROOM_RECOMMENDATION_URL }}
+          BUDDY_BOARDROOM_RECOMMENDATION_TOKEN: ${{ secrets.STAGING_BOARDROOM_INGESTION_TOKEN }}
+          BOARDROOM_API_URL: ${{ secrets.STAGING_BOARDROOM_API_URL }}
+          BOARDROOM_OWNER_TOKEN: ${{ secrets.STAGING_BOARDROOM_OWNER_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PHASE" in
+            plan)
+              [[ -n "$AGENT_PROFILE_ID" && -n "$QUERIES" ]] || { echo "agent_profile_id and queries are required"; exit 2; }
+              mapfile -t query_args < <(printf '%s\n' "$QUERIES" | sed '/^[[:space:]]*$/d')
+              (( ${#query_args[@]} >= 1 && ${#query_args[@]} <= 3 )) || { echo "Supply one to three queries"; exit 2; }
+              python scripts/live_darkmatter_integration.py plan \
+                --task-id "$TASK_ID" --agent-profile-id "$AGENT_PROFILE_ID" \
+                --queries "${query_args[@]}" --output evidence/research-approval-request.json
+              ;;
+            execute)
+              [[ -n "$APPROVAL_ID" ]] || { echo "approval_id is required after BuddyEco Owner approval"; exit 2; }
+              PLAN_FILE="evidence/prior/research-approval-request.json"
+              [[ -f "$PLAN_FILE" ]] || { echo "Prior research approval artifact is missing"; exit 2; }
+              python scripts/live_darkmatter_integration.py execute \
+                --plan-file "$PLAN_FILE" --approval-id "$APPROVAL_ID" \
+                --output evidence/provider-response.json
+              python - <<'PY'
+              import hashlib, json
+              from pathlib import Path
+              p=Path("evidence/provider-response.json")
+              d=json.loads(p.read_text())
+              rows=d.get("evidence", [])
+              out=[{"evidence_id":x.get("evidence_id"),"source_uri":x.get("source_uri"),"source_hash":x.get("source_hash"),"captured_at":x.get("captured_at")} for x in rows]
+              Path("evidence/source-hashes.json").write_text(json.dumps(out,indent=2)+"\n")
+              PY
+              ;;
+            ingest-plan)
+              [[ -n "$TERM" ]] || { echo "term is required"; exit 2; }
+              python scripts/live_darkmatter_integration.py ingest-plan \
+                --task-id "$TASK_ID" --term "$TERM" \
+                --evidence-file evidence/prior/provider-response.json \
+                --output evidence/ingestion-approval-request.json
+              ;;
+            persist)
+              [[ -n "$TERM" && -n "$APPROVAL_ID" ]] || { echo "term and approval_id are required"; exit 2; }
+              python scripts/live_darkmatter_integration.py persist \
+                --task-id "$TASK_ID" --term "$TERM" --approval-id "$APPROVAL_ID" \
+                --evidence-file evidence/prior/provider-response.json \
+                --output evidence/knowledge-core-record.json
+              ;;
+            verify)
+              [[ -n "$RECORD_ID" ]] || { echo "record_id is required"; exit 2; }
+              python scripts/live_darkmatter_integration.py verify --record-id "$RECORD_ID" \
+                --output evidence/owner-readback.json
+              ;;
+            boardroom)
+              [[ -n "$TERM" && -n "$RECORD_ID" ]] || { echo "term and record_id are required"; exit 2; }
+              python scripts/live_darkmatter_integration.py boardroom \
+                --task-id "$TASK_ID" --term "$TERM" --knowledge-record-id "$RECORD_ID" \
+                --evidence-file evidence/prior/provider-response.json \
+                --output evidence/boardroom-recommendation.json
+              ;;
+            verify-boardroom)
+              [[ -n "$RECOMMENDATION_ID" ]] || { echo "recommendation_id is required"; exit 2; }
+              python scripts/live_darkmatter_integration.py verify-boardroom \
+                --recommendation-id "$RECOMMENDATION_ID" --output evidence/boardroom-audit.json
+              ;;
+            *)
+              echo "Unsupported phase"; exit 2
+              ;;
+          esac
+
+      - name: Download all phase evidence for final manifest
+        if: ${{ inputs.phase == 'verify-boardroom' }}
+        env:
+          EVIDENCE_RUN_IDS: ${{ inputs.evidence_run_ids }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ -n "$EVIDENCE_RUN_IDS" ]] || { echo "evidence_run_ids is required for final acceptance"; exit 2; }
+          mkdir -p evidence/collected
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID"; exit 2; }
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --dir "evidence/collected/$run_id"
+          done <<< "$EVIDENCE_RUN_IDS"
+          mkdir -p evidence/collected/current
+          cp evidence/boardroom-audit.json evidence/collected/current/boardroom-audit.json
+          python scripts/build_darkmatter_manifest.py --evidence-dir evidence/collected \
+            --task-id "$TASK_ID" --output evidence/acceptance-manifest.json
+
+      - name: Mark phase manifest
+        if: always()
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          PHASE: ${{ inputs.phase }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          p=Path("evidence/run-metadata.json")
+          data=json.loads(p.read_text()) if p.exists() else {}
+          data.update({"result": os.getenv("JOB_STATUS","unknown").upper(),
+                       "completed_at": datetime.now(timezone.utc).isoformat()})
+          p.parent.mkdir(parents=True,exist_ok=True)
+          p.write_text(json.dumps(data,indent=2)+"\n")
+          PY
+
+      - name: Upload phase evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: darkmatter-${{ inputs.task_id }}-${{ inputs.phase }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90

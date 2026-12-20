@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111e">
+<title>Buddy Trader · Spot Paper Console</title>
+<style>
+:root{color-scheme:dark;--bg:#08111e;--panel:#101e30;--panel2:#14263b;--line:#253e58;--cyan:#55d8f0;--green:#69ddb1;--amber:#f1c36c;--red:#ff8585;--text:#edf6ff;--muted:#9aafc2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -15%,#153c5a 0,transparent 45%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:#08111ef2}
+.brand{font-size:20px;font-weight:850}.brand span{color:var(--cyan)}.sub{font-size:10px;letter-spacing:.17em;color:var(--muted);margin-top:4px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.1em}.pill.live{color:var(--green);border-color:#276b5b}.pill.warn{color:var(--amber);border-color:#6b542b}.pill.danger{color:var(--red);border-color:#764047}
+main{max-width:1450px;margin:auto;padding:22px}.topline{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:clamp(26px,4vw,36px);margin:5px 0}.eyebrow{color:var(--cyan);font-weight:800;font-size:10px;letter-spacing:.2em}.muted{color:var(--muted)}p{line-height:1.5}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,input,select{font:inherit}button{background:#17304a;border:1px solid #345674;color:var(--text);border-radius:8px;padding:9px 12px;font-weight:750;cursor:pointer}button.primary{background:#087d9f;border-color:#159ab8}button.danger{background:#48232c;border-color:#9b4b56}button:disabled{opacity:.4;cursor:not-allowed}input,select{background:#091726;border:1px solid #35516e;color:var(--text);border-radius:8px;padding:9px 11px;min-width:0}input:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.login{display:flex;gap:8px;align-items:center}.login input{width:min(330px,52vw)}.notice{background:#211c13;border:1px solid #705a2d;color:#f4d99d;border-radius:10px;padding:12px 14px;margin-bottom:16px}.notice strong{color:#ffe6ac}.error{background:#291820;border:1px solid #80424e;color:#ffc0c0;border-radius:9px;padding:11px;margin:12px 0;white-space:pre-wrap}.hidden{display:none!important}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}.metric,.panel{background:linear-gradient(145deg,#13263a,#0d1929);border:1px solid var(--line);border-radius:12px}.metric{padding:15px}.metric label{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:26px;margin-top:8px}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr);gap:13px}.panel{padding:16px;min-width:0;margin-bottom:13px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.panel h2{font-size:14px;margin:0}.tag{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 8px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;color:var(--muted);font-weight:650;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 7px;border-bottom:1px solid #20364b;white-space:nowrap;font-variant-numeric:tabular-nums}.up{color:var(--green)}.down{color:var(--red)}.state{font-size:10px;font-weight:800;letter-spacing:.08em}.buy{color:var(--green)}.sell{color:var(--red)}.hold{color:var(--amber)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.signal-card,.proposal{border:1px solid #29445e;border-radius:10px;padding:12px;background:#0b1929}.signal-card h3{margin:0 0 8px;font-size:14px}.signal-card p,.proposal p{margin:6px 0;color:var(--muted);font-size:11px;line-height:1.5}.proposal{margin-bottom:9px}.proposal-top{display:flex;justify-content:space-between;gap:8px}.risk{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.risk span{font-size:10px;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--muted)}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.rowstat{background:#0b1929;border:1px solid #213c55;border-radius:9px;padding:11px}.rowstat small{display:block;color:var(--muted);font-size:10px}.rowstat b{display:block;margin-top:6px;font-size:15px}
+.audit{max-height:250px;overflow:auto}.audit-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #20364b;font-size:11px}.audit-item time{color:var(--muted);white-space:nowrap}.footer{color:var(--muted);font-size:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 2px}
+@media(max-width:950px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){header{padding:13px 15px}main{padding:15px}.login{width:100%}.login input{flex:1;width:auto}.topline{align-items:flex-start}.cards{grid-template-columns:1fr}.rows{grid-template-columns:1fr 1fr}.metric strong{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">◉ Buddy<span>Trader</span></div><div class="sub">SPOT MARKET MONITOR · PAPER EXECUTION ONLY</div></div>
+  <div class="controls"><span id="marketBadge" class="pill warn">MARKET DATA NOT CONNECTED</span><span id="modeBadge" class="pill live">PAPER_ONLY</span></div>
+</header>
+<main>
+<section class="topline">
+  <div><div class="eyebrow">BUDDY COMPUTER FORGE / TRADING MODULE</div><h1>Trading command console</h1><p class="muted">Real Binance Spot public market data and closed-candle EMA signals. All account balances and fills are local paper simulations, not exchange account data.</p></div>
+  <div class="login"><input id="ownerToken" type="password" autocomplete="off" placeholder="Forge owner token" aria-label="Forge owner token"><button id="connect" class="primary">Connect owner session</button><button id="refresh">Refresh</button></div>
+</section>
+<div class="notice"><strong>Hard boundary:</strong> PAPER_ONLY. This console has no exchange order adapter, Futures, leverage, withdrawals, custody, or private Binance account access. Approval and paper execution are two separate owner actions. The owner token is held in page memory only and is not written to browser storage.</div>
+<div id="errorBox" class="error hidden" role="alert"></div>
+<section class="metrics">
+  <div class="metric"><label>Paper USDT cash</label><strong id="cash">—</strong><small id="starting">Virtual starting balance</small></div>
+  <div class="metric"><label>Estimated paper equity</label><strong id="equity">—</strong><small>Cash + positions marked to live Spot prices</small></div>
+  <div class="metric"><label>Open paper positions</label><strong id="positionCount">—</strong><small>Local ledger only</small></div>
+  <div class="metric"><label>Pending owner decisions</label><strong id="pendingCount">—</strong><small>Approval is not execution</small></div>
+</section>
+<section class="grid">
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>Binance Spot watchlist</h2><span class="tag">LIVE REST MARKET DATA · USDT</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Pair</th><th>Last price</th><th>24h</th><th>Base volume</th><th>Quote volume</th><th>Data time</th></tr></thead><tbody id="marketRows"><tr><td colspan="6" class="muted">Connect with the Forge owner token to load live market data.</td></tr></tbody></table></div>
+      <p class="muted" id="marketMeta" style="font-size:10px;margin:10px 0 0">Source: data-api.binance.vision · No synthetic market feed is used.</p>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>EMA 9 / 21 signals</h2><span class="tag">CLOSED CANDLES ONLY · 15m</span></div>
+      <div id="signalCards" class="cards"><p class="muted">Signals will appear after live candles are fetched.</p></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Paper proposals</h2><span class="tag">OWNER CONTROLLED</span></div>
+      <div id="proposalList"><p class="muted">No proposals loaded.</p></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>Paper account</h2><span class="tag">PERSISTENT SQLITE LEDGER</span></div>
+      <div class="rows">
+        <div class="rowstat"><small>Quote asset</small><b id="quoteAsset">USDT</b></div>
+        <div class="rowstat"><small>Marked positions</small><b id="positionValue">—</b></div>
+        <div class="rowstat"><small>Execution fee</small><b>0.10%</b></div>
+      </div>
+      <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Asset</th><th>Quantity</th><th>Avg entry</th><th>Live mark</th><th>Unrealized P/L</th></tr></thead><tbody id="positionRows"><tr><td colspan="5" class="muted">No paper positions.</td></tr></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Emergency paper stop</h2><span id="stopBadge" class="pill live">RUNNING</span></div>
+      <p class="muted" id="stopReason" style="font-size:11px">The local paper execution service is enabled. It cannot send exchange orders.</p>
+      <button id="stopButton" class="danger" disabled>Engage emergency stop</button>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Simulated fills</h2><span class="tag">PAPER ONLY</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Time</th><th>Pair</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody id="fillRows"><tr><td colspan="5" class="muted">No paper fills recorded.</td></tr></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Append-only audit history</h2><span class="tag">LOCAL SQLITE</span></div>
+      <div class="audit" id="auditList"><p class="muted">Connect to load audit events.</p></div>
+    </div>
+  </div>
+</section>
+<div class="footer"><span>Buddy Trading Bot · Spot public-data adapter</span><span id="updatedAt">Not connected</span><span>Never sends exchange orders</span></div>
+</main>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  let ownerToken="",latest=null,refreshTimer=null;
+  const fmt=(value,digits=2)=>Number(value).toLocaleString(undefined,{maximumFractionDigits:digits,minimumFractionDigits:digits});
+  const money=value=>value==null?"—":fmt(value,2)+" USDT";
+  const time=value=>value?new Date(value).toLocaleTimeString():"—";
+  function showError(message){$("errorBox").textContent=message;$("errorBox").classList.remove("hidden")}
+  function clearError(){$("errorBox").textContent="";$("errorBox").classList.add("hidden")}
+  function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
+  async function api(path,options={}){
+    const response=await fetch(path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerToken,...(options.headers||{})},cache:"no-store"});
+    const payload=await response.json().catch(()=>({detail:"Server returned an unreadable response"}));
+    if(!response.ok)throw new Error(payload.detail||("HTTP "+response.status));
+    return payload;
+  }
+  async function refresh(){
+    if(!ownerToken)return;
+    try{
+      const data=await api("/api/trading/overview");latest=data;clearError();render(data);
+    }catch(error){showError(error.message);$("marketBadge").textContent="DATA ERROR";$("marketBadge").className="pill danger"}
+  }
+  function render(data){
+    const live=data.market_status==="LIVE"&&data.assets.every(x=>!x.stale);
+    $("marketBadge").textContent=live?"BINANCE SPOT LIVE":data.market_status==="DEGRADED"?"MARKET DATA DEGRADED":"STALE MARKET DATA";
+    $("marketBadge").className="pill "+(live?"live":"warn");
+    const account=data.account;
+    $("cash").textContent=money(account.cash_balance);
+    $("starting").textContent="Paper starting balance: "+money(account.starting_balance);
+    $("equity").textContent=money(account.equity_estimate);
+    $("positionCount").textContent=String(data.positions.length);
+    $("pendingCount").textContent=String(data.proposals.filter(p=>p.status==="PENDING"||p.status==="APPROVED").length);
+    $("positionValue").textContent=money(account.marked_position_value);
+    $("quoteAsset").textContent=account.quote_asset;
+    renderMarket(data.assets);renderSignals(data.signals);renderProposals(data.proposals);renderPositions(data.positions);renderFills(data.fills);renderAudit(data.audit);renderStop(data.control);
+    $("marketMeta").textContent="Source: "+data.market_source+" · Exchange clock: "+(data.market_server_time?new Date(data.market_server_time).toLocaleTimeString():"unavailable")+" · Received: "+time(data.market_received_at)+" · Poll every 20s";
+    $("updatedAt").textContent="Updated "+new Date().toLocaleString();
+    if(data.errors.length){$("errorBox").textContent=data.errors.map(x=>x.scope+": "+x.message).join("\n");$("errorBox").classList.remove("hidden")}
+  }
+  function renderMarket(rows){
+    const body=$("marketRows");body.replaceChildren();
+    if(!rows.length){body.append(node("tr",""));const td=node("td","No live Binance Spot data returned.");td.colSpan=6;body.firstChild.append(td);return}
+    rows.forEach(item=>{
+      const tr=node("tr");const values=[item.symbol,fmt(item.last_price, item.last_price<1?6:2),fmt(item.price_change_percent,2)+"%",fmt(item.base_volume_24h,2),fmt(item.quote_volume_24h,2),time(item.data_timestamp)+(item.stale?" · STALE":"")];
+      values.forEach((value,index)=>{const td=node("td",value,index===2?(item.price_change_percent>=0?"up":"down"):"");tr.append(td)});
+      body.append(tr);
+    });
+  }
+  function renderSignals(rows){
+    const root=$("signalCards");root.replaceChildren();
+    if(!rows.length){root.append(node("p","No signal data available.","muted"));return}
+    rows.forEach(signal=>{
+      const card=node("article",undefined,"signal-card");
+      const heading=node("h3",signal.symbol);
+      const state=node("span",signal.action,"state "+String(signal.action).toLowerCase());
+      const top=node("div",undefined,"proposal-top");top.append(heading,state);card.append(top);
+      card.append(node("p",signal.reason||"No signal explanation available."));
+      if(signal.status==="READY"){
+        card.append(node("p","EMA 9: "+fmt(signal.fast_ema,6)+" · EMA 21: "+fmt(signal.slow_ema,6)));
+        card.append(node("p","Closed candles: "+signal.closed_candles+" · Last closed: "+time(signal.last_closed_candle_at)));
+      }else card.append(node("p",signal.reason||"Signal unavailable."));
+      if(signal.action==="BUY"&&signal.status==="READY"&&!latest.control.halted){
+        const create=node("button","Create paper proposal","primary");
+        create.addEventListener("click",()=>createProposal(signal.symbol));
+        card.append(create);
+      }else if(signal.action==="SELL")card.append(node("p","SELL is informational in v1. Short selling and sell execution are disabled."));
+      root.append(card);
+    });
+  }
+  function renderProposals(rows){
+    const root=$("proposalList");root.replaceChildren();
+    if(!rows.length){root.append(node("p","No paper proposals. A BUY signal must be reviewed before a proposal is created.","muted"));return}
+    rows.forEach(proposal=>{
+      const card=node("article",undefined,"proposal");
+      const top=node("div",undefined,"proposal-top");top.append(node("strong",proposal.symbol+" · "+proposal.side),node("span",proposal.status,"state "+(proposal.status==="FILLED"?"buy":proposal.status==="PENDING"?"hold":"muted")));card.append(top);
+      card.append(node("p","Signal basis: "+proposal.signal_reason));
+      const risk=node("div",undefined,"risk");
+      ["Qty "+fmt(proposal.quantity,8), "Reference "+fmt(proposal.reference_price,6), "Stop "+fmt(proposal.stop_price,6), "Max notional "+money(proposal.max_notional), "Expires "+time(proposal.expires_at)].forEach(t=>risk.append(node("span",t)));
+      card.append(risk);
+      if(proposal.status==="PENDING"){
+        const approve=node("button","Approve proposal","primary");
+        approve.disabled=latest.control.halted;
+        approve.addEventListener("click",()=>approveProposal(proposal.proposal_id));
+        card.append(approve);
+      }
+      if(proposal.status==="APPROVED"){
+        card.append(node("p","Owner approval recorded. No fill has occurred. A separate execution action is required."));
+        const execute=node("button","Execute paper trade","primary");execute.disabled=latest.control.halted;
+        execute.addEventListener("click",()=>executeProposal(proposal.proposal_id));card.append(execute);
+      }
+      root.append(card);
+    });
+  }
+  function renderPositions(rows){
+    const body=$("positionRows");body.replaceChildren();
+    if(!rows.length){const tr=node("tr");const td=node("td","No paper positions.");td.colSpan=5;tr.append(td);body.append(tr);return}
+    rows.forEach(p=>{const tr=node("tr");[p.symbol,fmt(p.quantity,8),fmt(p.average_entry_price,6),p.last_price==null?"—":fmt(p.last_price,6),p.unrealized_pnl==null?"—":money(p.unrealized_pnl)].forEach((v,i)=>tr.append(node("td",v,i===4&&p.unrealized_pnl!=null?(p.unrealized_pnl>=0?"up":"down"):"")));body.append(tr)});
+  }
+  function renderFills(rows){
+    const body=$("fillRows");body.replaceChildren();
+    if(!rows.length){const tr=node("tr");const td=node("td","No paper fills recorded.");td.colSpan=5;tr.append(td);body.append(tr);return}
+    rows.forEach(fill=>{const tr=node("tr");[time(fill.filled_at),fill.symbol,fmt(fill.quantity,8),fmt(fill.price,6),money(fill.total)].forEach(v=>tr.append(node("td",v)));body.append(tr)});
+  }
+  function renderAudit(rows){
+    const root=$("auditList");root.replaceChildren();
+    if(!rows.length){root.append(node("p","No audit events recorded.","muted"));return}
+    rows.forEach(entry=>{const item=node("div",undefined,"audit-item");item.append(node("strong",entry.event_type),node("time",time(entry.created_at)));root.append(item)});
+  }
+  function renderStop(control){
+    const halted=control.halted;
+    $("stopBadge").textContent=halted?"STOPPED":"RUNNING";
+    $("stopBadge").className="pill "+(halted?"danger":"live");
+    $("stopReason").textContent=halted?(control.reason||"Emergency stop engaged"):"Paper proposals and approved paper fills are enabled. No exchange orders are possible.";
+    $("stopButton").textContent=halted?"Resume paper trading":"Engage emergency stop";
+    $("stopButton").className=halted?"primary":"danger";
+    $("stopButton").disabled=false;
+  }
+  async function createProposal(symbol){
+    try{
+      const amount=prompt("Paper proposal budget in USDT (maximum 100):","50");
+      if(amount===null)return;
+      const result=await api("/api/trading/proposals",{method:"POST",body:JSON.stringify({symbol,interval:"15m",quote_budget:Number(amount)})});
+      await refresh();
+    }catch(error){showError(error.message)}
+  }
+  async function approveProposal(id){
+    const phrase=prompt("This records owner approval only. It will NOT execute the paper trade.\nType exactly: APPROVE PAPER TRADE");
+    if(phrase===null)return;
+    try{await api("/api/trading/proposals/"+encodeURIComponent(id)+"/approve",{method:"POST",body:JSON.stringify({confirmation:phrase})});await refresh()}catch(error){showError(error.message)}
+  }
+  async function executeProposal(id){
+    const phrase=prompt("Separate paper execution action. No exchange order will be sent.\nType exactly: EXECUTE PAPER TRADE");
+    if(phrase===null)return;
+    try{await api("/api/trading/proposals/"+encodeURIComponent(id)+"/execute",{method:"POST",body:JSON.stringify({confirmation:phrase})});await refresh()}catch(error){showError(error.message)}
+  }
+  async function toggleStop(){
+    if(!latest)return;
+    const halted=!latest.control.halted;
+    const expected=halted?"STOP PAPER TRADING":"RESUME PAPER TRADING";
+    if(!confirm(halted?"Immediately block all new paper proposals and paper executions?":"Resume the paper-only service?"))return;
+    const phrase=prompt("Type exactly: "+expected);if(phrase===null)return;
+    try{await api("/api/trading/control/stop",{method:"POST",body:JSON.stringify({halted,confirmation:phrase})});await refresh()}catch(error){showError(error.message)}
+  }
+  async function connect(){
+    ownerToken=$("ownerToken").value.trim();$("ownerToken").value="";
+    if(!ownerToken){showError("Enter the BUDDY_OWNER_TOKEN from the terminal that runs Buddy Forge.");return}
+    try{await refresh();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(refresh,20000);$("stopButton").addEventListener("click",toggleStop)}catch(error){showError(error.message)}
+  }
+  $("connect").addEventListener("click",connect);
+  $("refresh").addEventListener("click",refresh);
+  $("ownerToken").addEventListener("keydown",event=>{if(event.key==="Enter")connect()});
+})();
+</script>
+</body>
+</html>
