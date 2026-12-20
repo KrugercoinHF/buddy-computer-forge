@@ -75,7 +75,12 @@ class NvidiaNimAdapter:
         transport: JsonTransport | None = None,
         timeout: float = 30.0,
     ) -> None:
-        self.base_url = base_url.rstrip("/")
+        # Accept NVIDIA's standard OpenAI-compatible base URL ending in /v1
+        # as well as a root-only URL; both map to a single /v1/chat/completions.
+        normalized = base_url.rstrip("/")
+        if normalized.endswith("/v1"):
+            normalized = normalized[: -len("/v1")]
+        self.base_url = normalized
         self.model = model
         self.api_key = api_key
         self.enabled = enabled

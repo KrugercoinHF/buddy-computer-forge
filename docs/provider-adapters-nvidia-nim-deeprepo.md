@@ -37,7 +37,7 @@ from buddy.provider_adapters import (
 registry = ProviderRegistry()
 registry.register(
     NvidiaNimAdapter(
-        base_url="https://<your-nim-endpoint>",
+        base_url="https://<your-nim-endpoint>",  # root URL or OpenAI-compatible .../v1 URL
         model="<your-model-id>",
         api_key=secret_from_runtime_environment,
         enabled=False,  # keep disabled until separately reviewed

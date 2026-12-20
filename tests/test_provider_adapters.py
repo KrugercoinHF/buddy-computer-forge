@@ -81,6 +81,21 @@ def test_nim_maps_chat_request_through_injected_transport():
     assert timeout == 9
 
 
+def test_nim_accepts_base_url_with_versioned_v1_suffix():
+    transport = FakeTransport(
+        {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+    )
+    adapter = NvidiaNimAdapter(
+        base_url="https://integrate.api.nvidia.com/v1/",
+        model="test-model",
+        enabled=True,
+        transport=transport,
+    )
+    adapter.generate(ProviderRequest(prompt="hello"))
+    url = transport.calls[0][0]
+    assert url == "https://integrate.api.nvidia.com/v1/chat/completions"
+
+
 def test_nim_requires_injected_transport_even_when_enabled():
     adapter = NvidiaNimAdapter(
         base_url="https://nim.example", model="model", enabled=True
