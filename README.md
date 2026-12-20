@@ -11,7 +11,7 @@ Buddy Computer Forge is the local control plane for a bounded compute fabric. It
 - Mission planning with ordered tasks
 - Approval-gated container execution semantics
 - Bounded workspace reads for local worker execution
-- Dashboards for Forge operations, BuddyView and Buddy Trading Bot
+- Dashboards for Forge operations, BuddyView, Buddy Trading Bot and BuddyForge Publishing Studio
 
 ## Local quick start
 
@@ -28,6 +28,7 @@ Open:
 - http://127.0.0.1:8741/
 - http://127.0.0.1:8741/buddyview
 - http://127.0.0.1:8741/trading
+- http://127.0.0.1:8741/publishing
 - http://127.0.0.1:8741/docs
 
 The full UI application is **buddy.ui_app:app**. Running **buddy.main:app** directly serves the base Forge API and does not mount the optional dashboard routers.

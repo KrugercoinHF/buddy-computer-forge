@@ -26,7 +26,7 @@ build-backend = "setuptools.build_meta"
 packages = ["buddy", "worker", "trading", "trading.buddy_trader"]
 
 [tool.setuptools.package-data]
-buddy = ["buddyview_dashboard.html"]
+buddy = ["buddyview_dashboard.html", "publishing_studio.html"]
 "trading.buddy_trader" = ["dashboard.html"]
 
 [tool.pytest.ini_options]

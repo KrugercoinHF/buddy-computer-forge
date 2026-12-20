@@ -127,6 +127,7 @@ def dashboard() -> HTMLResponse:
         <nav aria-label="Buddy dashboards">
           <a href="/trading">Open Buddy Trading Bot</a>
           <a href="/buddyview">Open BuddyView</a>
+          <a href="/publishing">Open Publishing Studio</a>
           <a href="/docs">API documentation</a>
         </nav>
         <style>
