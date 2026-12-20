@@ -3,7 +3,6 @@ name: Boardroom DarkMatter integration tests
 on:
   push:
     branches:
-      - integration/darkmatter-boardroom-mainline-v1
       - main
     paths:
       - boardroom_app.py

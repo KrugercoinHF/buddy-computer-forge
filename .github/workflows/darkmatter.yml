@@ -2,7 +2,17 @@ name: DarkMatter Core CI
 
 on:
   push:
-    branches: ["feat/darkmatter-intelligence-core-v1"]
+    branches: ["main"]
+    paths:
+      - "buddy/darkmatter.py"
+      - "buddy/knowledge_bridge.py"
+      - "tests/test_darkmatter.py"
+      - "tests/test_knowledge_bridge.py"
+      - "docs/DARKMATTER_CORE.md"
+      - "docs/DARKMATTER_KNOWLEDGE_CORE_INTEGRATION.md"
+      - "docs/darkmatter.env.example"
+      - "pyproject.toml"
+      - ".github/workflows/darkmatter.yml"
   pull_request:
     branches: ["main"]
     paths:

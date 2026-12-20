@@ -70,7 +70,7 @@ The manifest reports `PASS` only when every required artifact and cross-check is
 
 ## Worker-dispatch limitation — do not bypass
 
-The current BuddyEco PR #43 branch contains a durable BuddyGrokBot worker for Muse handoffs, but its worker claims the oldest eligible Muse task. It does not expose a task-ID-scoped DarkMatter research dispatch contract, and its provider adapter performs bounded chat inference rather than the Brave evidence collection performed by Forge. Dispatching an arbitrary DarkMatter task ID to that worker would risk processing an unrelated Muse task and would falsely label chat output as research evidence.
+BuddyEco's `main` branch contains a durable BuddyGrokBot worker for Muse handoffs, but its worker claims the oldest eligible Muse task. It does not expose a task-ID-scoped DarkMatter research dispatch contract, and its provider adapter performs bounded chat inference rather than the Brave evidence collection performed by Forge. Dispatching an arbitrary DarkMatter task ID to that worker would risk processing an unrelated Muse task and would falsely label chat output as research evidence.
 
 For that reason, this change does **not** add the proposed Git-backed queue/dispatcher/worker chain yet. First add and independently test a BuddyEco DarkMatter task model/API with:
 - explicit task ID and immutable request payload;

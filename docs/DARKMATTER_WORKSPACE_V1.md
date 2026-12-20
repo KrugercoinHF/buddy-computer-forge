@@ -26,7 +26,7 @@ The adapter checks BuddyEco agent registry, Knowledge Core records, Knowledge Co
 
 The dashboard's original local discovery workspace is read-only. The follow-on pipeline adds narrowly scoped research and Knowledge Core write routes, each protected by a local control token and distinct BuddyEco Owner approvals. It does not enable general-purpose agent execution, shell/computer control, repository mutation, deployment or arbitrary external actions.
 
-The legacy Boardroom meeting simulator remains simulation-only. Its deterministic sample contributions are not live model reasoning. The opt-in provider adapter is not itself the recommendation ingestion API. A separate authenticated DarkMatter recommendation endpoint and Owner review desk have been implemented on Forge PR #22, based on `feat/boardroom-runtime-v1`; that branch must be reconciled into the main release line before a production connection can be tested.
+The legacy Boardroom meeting simulator remains simulation-only. Its deterministic sample contributions are not live model reasoning. The opt-in provider adapter is not itself the recommendation ingestion API. A separate authenticated DarkMatter recommendation endpoint and Owner review desk are implemented in `boardroom_app.py`, `boardroom.html`, and `boardroom_recommendations.html` on `main`, as documented in `docs/DARKMATTER_BOARDROOM_INTEGRATION.md`.
 
 ## Governed intelligence-to-decision pipeline (follow-on)
 
@@ -45,7 +45,7 @@ The follow-on implementation adds a bounded Brave Search adapter and gated orche
 - `BUDDY_ECO_AGENT_TOKEN`: short-lived bearer token for a dedicated BuddyEco user whose database role is `agent`; never use the Founder/Owner token here.
 - `BRAVE_SEARCH_API_KEY`: Brave Search API key. The key is held server-side and is never returned to the dashboard.
 - `OPENAI_API_KEY` and `BUDDY_RESEARCH_SPECIALIST_MODEL`: optional pair enabling one specialist synthesis call per approved research task. The model is explicit configuration; there is no hard-coded model default.
-- `BUDDY_BOARDROOM_RECOMMENDATION_URL` and `BUDDY_BOARDROOM_RECOMMENDATION_TOKEN`: exact HTTPS Boardroom `/api/recommendations` endpoint and separate service credential. The matching Boardroom service contract is tracked in Forge PR #22. The service token must match `BOARDROOM_DARKMATTER_INGESTION_TOKEN` on the Boardroom server.
+- `BUDDY_BOARDROOM_RECOMMENDATION_URL` and `BUDDY_BOARDROOM_RECOMMENDATION_TOKEN`: exact HTTPS Boardroom `/api/recommendations` endpoint and separate service credential. The matching Boardroom service contract is implemented in `boardroom_app.py` and documented in `docs/DARKMATTER_BOARDROOM_INTEGRATION.md`. The service token must match `BOARDROOM_DARKMATTER_INGESTION_TOKEN` on the Boardroom server.
 
 ### Research budget and provenance
 
@@ -71,4 +71,4 @@ Use [DARKMATTER_LIVE_INTEGRATION_ACCEPTANCE.md](DARKMATTER_LIVE_INTEGRATION_ACCE
 
 ## Live acceptance and Boardroom handoff
 
-The actual service acceptance runner is `scripts/live_darkmatter_integration.py`. Follow `docs/DARKMATTER_LIVE_INTEGRATION_ACCEPTANCE.md` for separate research approval, live provider research, separate ingestion approval, Knowledge Core persistence, Owner read-back, Boardroom publication and Boardroom Owner read-back. The runner never approves requests or triggers Boardroom deliberation. The Boardroom implementation and review UI are in [Forge PR #22](https://github.com/KrugercoinHF/buddy-computer-forge/pull/22), currently based on `feat/boardroom-runtime-v1`.
+The actual service acceptance runner is `scripts/live_darkmatter_integration.py`. Follow `docs/DARKMATTER_LIVE_INTEGRATION_ACCEPTANCE.md` for separate research approval, live provider research, separate ingestion approval, Knowledge Core persistence, Owner read-back, Boardroom publication and Boardroom Owner read-back. The runner never approves requests or triggers Boardroom deliberation. The Boardroom implementation and review UI are in `boardroom_app.py`, `boardroom.html`, and `boardroom_recommendations.html` on `main`, documented in `docs/DARKMATTER_BOARDROOM_INTEGRATION.md`.
