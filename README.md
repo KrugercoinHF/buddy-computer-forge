@@ -136,15 +136,3 @@ The DarkMatter research workspace remains a separate, loopback-first service. Th
 - Every recommendation remains unexecuted. An Owner decision is recorded but does not execute a task, merge code, deploy services, publish externally, or spend money.
 
 See `docs/DARKMATTER_BOARDROOM_INTEGRATION.md` for the API contract and acceptance requirements.
-## Multi-node local model workers
-
-Buddy Computer Forge can enroll multiple machines as bounded workers and route a local Ollama task to one selected node. Each machine keeps its own model runtime; model inference stays on that machine's loopback Ollama endpoint.
-
-See [Multi-Node Local Model Workers V1](docs/MULTI_NODE_LOCAL_MODEL_WORKERS_V1.md) for enrollment, model setup, task submission, lease recovery, and validation steps.
-
-Supported local model task types:
-- `ollama_list_models` - discover models installed on one enrolled node.
-- `ollama_chat` - run a bounded inference request against an installed, optionally allowlisted model on that node.
-
-No arbitrary shell or model-generated code execution is added. Task results still require independent review before they are treated as verified work.
-
